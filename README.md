@@ -57,6 +57,17 @@ Usa Python 3.11, GTK 4 y libadwaita 1.5, o posteriores, de tu sistema. Si te fal
 
 Además de conectarse a las webs de las que descargas, Perseida consulta en pypi.org si hay una versión nueva de yt-dlp, como mucho cada 12 horas. Se puede apagar en la página «yt-dlp». Las versiones que elijas se bajan de GitHub.
 
+## Hoja de ruta
+
+La 0.1 tiene controles para lo de uso diario. Las demás opciones de yt-dlp ya se pueden usar escritas a mano en «Opciones adicionales», y las próximas versiones les irán poniendo controles propios. El plan no tiene fechas y puede cambiar.
+
+| Versión | Qué añade |
+|---|---|
+| 0.2 | Cuentas y cookies, para los vídeos que piden iniciar sesión. Red, límites de velocidad y reintentos. |
+| 0.3 | SponsorBlock, para saltar o marcar los patrocinios. Cortar por capítulos o por tiempo, y convertir archivos. |
+| 0.4 | Filtros por fecha, tamaño o texto. Directos, restricciones por país y opciones propias de cada web. |
+| 1.0 | Repaso de todas las opciones de yt-dlp, una por una, para que no falte ninguna. |
+
 ## Para desarrolladores
 
 ### Abrirla desde el código
@@ -154,6 +165,17 @@ Download the file from the [latest release](https://github.com/lordgault/Perseid
 ### Connections
 
 Besides the sites you download from, Perseida asks pypi.org whether there is a new yt-dlp version, at most every 12 hours. You can turn this off on the “yt-dlp” page. The versions you choose are downloaded from GitHub.
+
+### Roadmap
+
+Version 0.1 has controls for everyday use. All other yt-dlp options can already be typed by hand under “Additional options”, and coming versions will give them their own controls. The plan has no dates and may change.
+
+| Version | What it adds |
+|---|---|
+| 0.2 | Accounts and cookies, for videos that require signing in. Network, speed limits and retries. |
+| 0.3 | SponsorBlock, to skip or mark sponsored segments. Cutting by chapters or time, and file conversion. |
+| 0.4 | Filters by date, size or text. Live streams, country restrictions and site-specific options. |
+| 1.0 | A review of every yt-dlp option, one by one, so that none is missing. |
 
 ### License
 
