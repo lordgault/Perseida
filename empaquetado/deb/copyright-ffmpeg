@@ -1,0 +1,8 @@
+
+Files: */perseida/piezas/ffmpeg */perseida/piezas/ffprobe
+Copyright: 2000-2026 the FFmpeg developers
+License: GPL-3+
+Source: https://github.com/yt-dlp/FFmpeg-Builds
+Comment: Archivos sin cambios de yt-dlp/FFmpeg-Builds, versión N-130525-gb9328a5bc5-20261221. El código de
+ FFmpeg es https://github.com/FFmpeg/FFmpeg/commit/b9328a5bc5 y las recetas con las que se
+ compilan FFmpeg y sus bibliotecas están en https://github.com/yt-dlp/FFmpeg-Builds.

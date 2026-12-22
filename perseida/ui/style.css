@@ -1,0 +1,49 @@
+/* Perseida: tema oscuro con acento rojo, el mismo estilo que AE-5 Control
+   (https://github.com/lordgault/AE5Control, GPL-3.0, del mismo autor). */
+@define-color accent_bg_color #e3202d;
+@define-color accent_color #ff5a64;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color #141518;
+@define-color view_bg_color #141518;
+@define-color headerbar_bg_color #16171a;
+@define-color sidebar_bg_color #18191d;
+@define-color card_bg_color #1e2025;
+
+
+.sidebar-box { background-color: @sidebar_bg_color; border-right: 1px solid alpha(white, 0.07); }
+.sidebar-top { padding-top: 4px; }
+.sidebar-group { font-size: 0.75em; letter-spacing: 0.1em; opacity: 0.6; margin: 12px 14px 4px; }
+.navigation-sidebar row:selected { background-color: alpha(@accent_bg_color, 0.22); box-shadow: inset 3px 0 0 @accent_bg_color; }
+
+.page-icon { background-color: alpha(@accent_bg_color, 0.2); border-radius: 10px; padding: 10px; }
+
+.hero { padding: 18px; }
+.hero-ok { background-image: linear-gradient(90deg, #16261d, #1b1d22); border: 1px solid #1f5a3b; }
+.hero-warn { background-image: linear-gradient(90deg, #2e2510, #1b1d22); border: 1px solid #6b5212; }
+.hero-error { background-image: linear-gradient(90deg, #3a1518, #1b1d22); border: 1px solid #6a2228; }
+.hero-icon { padding: 12px; border-radius: 12px; background-color: alpha(white, 0.06); }
+
+.tile { padding: 12px 14px; }
+.tile-value { font-weight: bold; font-size: 1.15em; }
+.tile-value.good { color: #2fbf71; }
+.tile-value.bad { color: #ff5a64; }
+
+.value-label { font-family: monospace; color: @accent_color; font-size: 1.1em; }
+
+.pill { padding: 3px 12px; border-radius: 99px; border: 1px solid alpha(white, 0.1); font-size: 0.9em; }
+.pill-ok { background-color: #143524; border-color: #1f5a3b; color: #9fe7bf; }
+.pill-bad { background-color: #3a1518; border-color: #6a2228; color: #ffb3b8; }
+.pill-accent { background-color: #3a1518; border-color: #6a2228; color: #ffb3b8; }
+
+.pill-warn { background-color: #3a2c0a; border-color: #6b5212; color: #f3d48a; }
+
+/* Selector de dos o tres opciones */
+.segmentos > button { padding: 5px 14px; font-weight: normal; }
+.segmentos > button:checked { background-color: @accent_bg_color; color: @accent_fg_color; }
+
+.orden { font-family: monospace; padding: 14px; }
+.statusbar { font-family: monospace; font-size: 0.85em; opacity: 0.65; padding: 4px 12px; border-top: 1px solid alpha(white, 0.07); }
+
+.miniatura { border-radius: 9px; background-color: alpha(white, 0.06); }
+.valor { color: @accent_color; }
+progressbar > trough, progressbar > trough > progress { min-height: 6px; }

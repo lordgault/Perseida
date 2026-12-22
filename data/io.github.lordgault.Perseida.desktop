@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Perseida
+GenericName=Video and audio downloader
+GenericName[es]=Descarga de vídeo y audio
+Comment=Download video and audio with yt-dlp
+Comment[es]=Descarga vídeo y audio con yt-dlp
+Exec=perseida
+Icon=io.github.lordgault.Perseida
+Terminal=false
+Categories=AudioVideo;GTK;
+Keywords=video;audio;music;download;yt-dlp;
+Keywords[es]=vídeo;audio;música;descargar;lista;yt-dlp;
+StartupNotify=true

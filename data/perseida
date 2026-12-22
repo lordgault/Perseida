@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Lanzador. Busca la aplicación en ../lib/perseida, igual en el .deb, el Flatpak y la AppImage.
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib" / "perseida"))
+from perseida.__main__ import main  # noqa: E402
+
+sys.exit(main())

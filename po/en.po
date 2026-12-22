@@ -1,0 +1,662 @@
+# Perseida, traducción al inglés. GPL-3.0-or-later. Hecha por Claude (IA).
+msgid ""
+msgstr ""
+"Project-Id-Version: perseida\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Preparando"
+msgstr "Preparing"
+
+msgid "Se quedó a medias al cerrar"
+msgstr "Left unfinished when the app closed"
+
+msgid "Cancelada antes de empezar"
+msgstr "Canceled before starting"
+
+msgid "Cancelando"
+msgstr "Canceling"
+
+msgid "No se ha podido abrir yt-dlp"
+msgstr "Could not start yt-dlp"
+
+msgid "Bajando el audio"
+msgstr "Downloading audio"
+
+msgid "Bajando el vídeo"
+msgstr "Downloading video"
+
+msgid "Uniendo vídeo y audio"
+msgstr "Merging video and audio"
+
+msgid "Convirtiendo el audio"
+msgstr "Converting audio"
+
+msgid "Preparando el archivo"
+msgstr "Preparing the file"
+
+msgid "{n} de {total}: {titulo}"
+msgstr "{n} of {total}: {titulo}"
+
+msgid "Cancelada. Al reintentar sigue por donde iba"
+msgstr "Canceled. Retrying will pick up where it left off"
+
+msgid "No se ha bajado nada: ya lo habías descargado o lo descartan tus opciones"
+msgstr "Nothing was downloaded: you already have it, or your options skip it"
+
+msgid "Descargados: {n}. Alguno ha fallado: {error}"
+msgstr "Downloaded: {n}. Some failed: {error}"
+
+msgid "es,en"
+msgstr "en"
+
+msgid "yt-dlp no reconoce este enlace"
+msgstr "yt-dlp does not recognize this link"
+
+msgid "El vídeo tiene protección anticopia (DRM) y no se puede descargar"
+msgstr "The video is copy-protected (DRM) and cannot be downloaded"
+
+msgid "La web pide iniciar sesión para comprobar que no eres un robot"
+msgstr "The site asks you to sign in to confirm you are not a robot"
+
+msgid "El vídeo tiene límite de edad y pide iniciar sesión"
+msgstr "The video is age-restricted and requires signing in"
+
+msgid "El vídeo es privado"
+msgstr "The video is private"
+
+msgid "El vídeo no está disponible en tu país"
+msgstr "The video is not available in your country"
+
+msgid "El vídeo ya no está disponible"
+msgstr "The video is no longer available"
+
+msgid "Hay que iniciar sesión en la web para ver este vídeo"
+msgstr "You need to sign in to the site to watch this video"
+
+msgid "No queda espacio en el disco"
+msgstr "There is no space left on the disk"
+
+msgid "No se puede escribir en la carpeta de destino"
+msgstr "Cannot write to the destination folder"
+
+msgid "Falta ffmpeg, que une y convierte los archivos"
+msgstr "ffmpeg is missing; it merges and converts the files"
+
+msgid "El formato elegido no existe para este vídeo"
+msgstr "The chosen format does not exist for this video"
+
+msgid "El enlace no existe (error 404)"
+msgstr "The link does not exist (error 404)"
+
+msgid "La web ha rechazado la descarga (error 403)"
+msgstr "The site refused the download (error 403)"
+
+msgid "La web pide esperar por demasiadas peticiones (error 429)"
+msgstr "Too many requests: the site asks you to wait (error 429)"
+
+msgid "No se ha podido conectar con la web"
+msgstr "Could not connect to the site"
+
+msgid "Hay una opción que yt-dlp no entiende en «Opciones adicionales»"
+msgstr "“Additional options” has an option that yt-dlp does not understand"
+
+msgid "yt-dlp ha dado un error"
+msgstr "yt-dlp reported an error"
+
+msgid "ENLACE"
+msgstr "LINK"
+
+msgid "El servidor de yt-dlp ha respondido con el error {n}."
+msgstr "The yt-dlp server answered with error {n}."
+
+msgid "No se ha podido conectar. Comprueba internet y prueba otra vez."
+msgstr "Could not connect. Check your internet connection and try again."
+
+msgid "La respuesta es demasiado grande y se ha descartado."
+msgstr "The response is too large and was discarded."
+
+msgid "No se entiende la lista de versiones recibida."
+msgstr "The list of versions could not be read."
+
+msgid "La lista de versiones ha llegado vacía."
+msgstr "The list of versions came back empty."
+
+msgid "La firma de yt-dlp {version} no es correcta. No se ha instalado."
+msgstr "The signature of yt-dlp {version} is not valid. It was not installed."
+
+msgid "El archivo de yt-dlp {version} ha llegado mal. No se ha instalado."
+msgstr "The yt-dlp {version} file is damaged. It was not installed."
+
+msgid "yt-dlp {version} no funciona en este equipo. No se ha instalado."
+msgstr "yt-dlp {version} does not work on this computer. It was not installed."
+
+msgid "No se ha podido guardar yt-dlp: {error}"
+msgstr "Could not save yt-dlp: {error}"
+
+msgid "Descarga vídeo y audio con yt-dlp"
+msgstr "Download video and audio with yt-dlp"
+
+msgid "Carpeta donde se guardará. Pulsa para cambiarla"
+msgstr "Where it will be saved. Click to change it"
+
+msgid "Acerca de Perseida"
+msgstr "About Perseida"
+
+msgid "Salir"
+msgstr "Quit"
+
+msgid "Menú"
+msgstr "Menu"
+
+msgid "Hay un yt-dlp nuevo"
+msgstr "New yt-dlp available"
+
+msgid "Páginas"
+msgstr "Pages"
+
+msgid "¿Salir con descargas pendientes?"
+msgstr "Quit with unfinished downloads?"
+
+msgid "Quedan {n} sin acabar. Se guardan en la lista y podrás reintentarlas al volver a abrir."
+msgstr "Unfinished: {n}. They stay in the list, and you can retry them next time you open the app."
+
+msgid "Seguir descargando"
+msgstr "Keep downloading"
+
+msgid "Hay unas comillas sin cerrar en «Opciones adicionales»."
+msgstr "There is an unclosed quote in “Additional options”."
+
+msgid "Lista"
+msgstr "Playlist"
+
+msgid "código {id}"
+msgstr "code {id}"
+
+msgid "Audio original"
+msgstr "Original audio"
+
+msgid "Audio {tipo}"
+msgstr "{tipo} audio"
+
+msgid "hasta {n}p"
+msgstr "up to {n}p"
+
+msgid "la mejor calidad"
+msgstr "best quality"
+
+msgid "Vídeo {tipo}"
+msgstr "{tipo} video"
+
+msgid "{n} vídeos"
+msgstr "{n} videos"
+
+msgid "{n} en la cola"
+msgstr "{n} in the queue"
+
+msgid "Puede tardar unos segundos."
+msgstr "This may take a few seconds."
+
+msgid "yt-dlp no funciona"
+msgstr "yt-dlp is not working"
+
+msgid "Elige otra versión en la página «yt-dlp»."
+msgstr "Choose another version on the “yt-dlp” page."
+
+msgid "Hay una versión nueva de yt-dlp"
+msgstr "There is a new version of yt-dlp"
+
+msgid "Usas la {usada} y ha salido la {nueva}."
+msgstr "You are using {usada}, and {nueva} is out."
+
+msgid "Actualizar"
+msgstr "Update"
+
+msgid "Falta {pieza}"
+msgstr "{pieza} is missing"
+
+msgid "Sin ffmpeg no se unen vídeo y audio; sin deno puede fallar YouTube."
+msgstr "Without ffmpeg, video and audio cannot be merged; without deno, YouTube may fail."
+
+msgid "Todo listo"
+msgstr "All set"
+
+msgid "Se usa yt-dlp {version}."
+msgstr "Using yt-dlp {version}."
+
+msgid "Buscando versiones de yt-dlp…"
+msgstr "Looking for yt-dlp versions…"
+
+msgid "La versión más reciente es la {v}."
+msgstr "The latest version is {v}."
+
+msgid "Preparando yt-dlp {version}…"
+msgstr "Preparing yt-dlp {version}…"
+
+msgid "Ahora se usa yt-dlp {version}."
+msgstr "Now using yt-dlp {version}."
+
+msgid "El archivo ya no está donde se guardó."
+msgstr "The file is no longer where it was saved."
+
+msgid "No se ha podido abrir la carpeta: {ruta}"
+msgstr "Could not open the folder: {ruta}"
+
+msgid "Esto es lo que ha dicho yt-dlp, en inglés:"
+msgstr "This is what yt-dlp said:"
+
+msgid "Copiar"
+msgstr "Copy"
+
+msgid "Cerrar"
+msgstr "Close"
+
+msgid "Carpeta de los audios"
+msgstr "Audio folder"
+
+msgid "Carpeta de los vídeos"
+msgstr "Video folder"
+
+msgid "Esa carpeta no está en este equipo y no se puede usar."
+msgstr "That folder is not on this computer and cannot be used."
+
+msgid "No se han podido guardar los ajustes: {error}"
+msgstr "Could not save the settings: {error}"
+
+msgid "Interfaz gráfica para yt-dlp.\n\nDescarga solo contenido que tengas derecho a guardar."
+msgstr "Graphical interface for yt-dlp.\n\nOnly download content you have the right to keep."
+
+msgid "Vídeo"
+msgstr "Video"
+
+msgid "Solo audio"
+msgstr "Audio only"
+
+msgid "La mejor"
+msgstr "Best"
+
+msgid "Inicio"
+msgstr "Home"
+
+msgid "Pega un enlace y elige cómo quieres el archivo."
+msgstr "Paste a link and choose how you want the file."
+
+msgid "Enlace del vídeo o de la lista"
+msgstr "Video or playlist link"
+
+msgid "Pegar"
+msgstr "Paste"
+
+msgid "Analizar"
+msgstr "Analyze"
+
+msgid "Analizando el enlace…"
+msgstr "Analyzing the link…"
+
+msgid "Ver detalle"
+msgstr "View details"
+
+msgid "Resolución máxima"
+msgstr "Maximum resolution"
+
+msgid "Más opciones de formato"
+msgstr "More format options"
+
+msgid "Cómo lo quieres"
+msgstr "How you want it"
+
+msgid "Es lo mismo que se elige en «Formato»."
+msgstr "These are the same settings as in “Format”."
+
+msgid "Qué se descarga"
+msgstr "What to download"
+
+msgid "En curso"
+msgstr "In progress"
+
+msgid "Descargando ahora"
+msgstr "Downloading now"
+
+msgid "En espera"
+msgstr "Waiting"
+
+msgid "En la cola"
+msgstr "In the queue"
+
+msgid "Terminadas"
+msgstr "Finished"
+
+msgid "En la lista"
+msgstr "In the list"
+
+msgid "Con error"
+msgstr "Failed"
+
+msgid "Para reintentar"
+msgstr "To retry"
+
+msgid "Descargar"
+msgstr "Download"
+
+msgid "Parar"
+msgstr "Stop"
+
+msgid "No hay ningún enlace copiado."
+msgstr "There is no link on the clipboard."
+
+msgid "Lista de {n} vídeos"
+msgstr "Playlist with {n} videos"
+
+msgid "Elegir vídeos"
+msgstr "Choose videos"
+
+msgid "Ver formatos"
+msgstr "View formats"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Abrir carpeta"
+msgstr "Open folder"
+
+msgid "Descargar otra vez"
+msgstr "Download again"
+
+msgid "Reintentar"
+msgstr "Retry"
+
+msgid "quedan {t}"
+msgstr "{t} left"
+
+msgid "Terminada"
+msgstr "Finished"
+
+msgid "{n} archivos"
+msgstr "{n} files"
+
+msgid "Descargas"
+msgstr "Downloads"
+
+msgid "Lo que se está bajando y lo que ya ha terminado."
+msgstr "What is downloading and what has finished."
+
+msgid "No hay descargas"
+msgstr "No downloads"
+
+msgid "Aquí aparecerán en el orden en que las añadas.\nSe bajan de una en una."
+msgstr "They will appear here in the order you add them.\nThey download one at a time."
+
+msgid "En curso y en espera"
+msgstr "In progress and waiting"
+
+msgid "Se descargan de una en una, en este orden."
+msgstr "They download one at a time, in this order."
+
+msgid "Acabadas"
+msgstr "Done"
+
+msgid "Vaciar la lista no borra los archivos."
+msgstr "Clearing the list does not delete the files."
+
+msgid "Vaciar la lista"
+msgstr "Clear the list"
+
+msgid "Formato"
+msgstr "Format"
+
+msgid "Calidad de la imagen y tipo de archivo."
+msgstr "Picture quality and file type."
+
+msgid "Si no existe la calidad elegida, se baja la inmediatamente inferior."
+msgstr "If the chosen quality does not exist, the next one down is downloaded."
+
+msgid "Tipo de archivo"
+msgstr "File type"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Se guarda el sonido sin la imagen."
+msgstr "Saves the sound without the picture."
+
+msgid "Original"
+msgstr "Original"
+
+msgid "«Original» no lo convierte y no pierde calidad"
+msgstr "“Original” does not convert it, so no quality is lost"
+
+msgid "Formatos de este vídeo"
+msgstr "Formats of this video"
+
+msgid "Para elegir uno exacto en lugar de lo de arriba."
+msgstr "To choose an exact one instead of the settings above."
+
+msgid "Automático"
+msgstr "Automatic"
+
+msgid "Según lo elegido arriba"
+msgstr "Uses the settings above"
+
+msgid "solo imagen; se le añade el mejor audio"
+msgstr "video only; the best audio is added"
+
+msgid "solo audio"
+msgstr "audio only"
+
+msgid "Código {id}"
+msgstr "Code {id}"
+
+msgid "Subtítulos"
+msgstr "Subtitles"
+
+msgid "Idiomas y dónde se guardan."
+msgstr "Languages and where they are saved."
+
+msgid "Cuáles y dónde"
+msgstr "Which ones and where"
+
+msgid "Idiomas, separados por comas (es,en)"
+msgstr "Languages, separated by commas (en,es)"
+
+msgid "Incluir los automáticos"
+msgstr "Include automatic ones"
+
+msgid "Los que genera la web; suelen tener errores"
+msgstr "Generated by the site; they often have mistakes"
+
+msgid "Dónde se guardan"
+msgstr "Where to save them"
+
+msgid "En el vídeo"
+msgstr "In the video"
+
+msgid "Archivo aparte"
+msgstr "Separate file"
+
+msgid "Descargar subtítulos"
+msgstr "Download subtitles"
+
+msgid "Solo con vídeo; con «Solo audio» no se bajan"
+msgstr "Video only; not downloaded with “Audio only”"
+
+msgid "Listas"
+msgstr "Playlists"
+
+msgid "Descarga varios vídeos de una vez."
+msgstr "Download several videos at once."
+
+msgid "Si el enlace es un vídeo de una lista"
+msgstr "If the link is a video in a playlist"
+
+msgid "Solo el vídeo"
+msgstr "Only the video"
+
+msgid "La lista entera"
+msgstr "The whole playlist"
+
+msgid "Qué vídeos: 1:5 o 1,3,8. Vacío, todos"
+msgstr "Which videos: 1:5 or 1,3,8. Empty for all"
+
+msgid "No repetir los ya descargados"
+msgstr "Skip already downloaded videos"
+
+msgid "Perseida recuerda lo que has bajado"
+msgstr "Perseida remembers what you have downloaded"
+
+msgid "Se muestran los {n} primeros de {total}. Para los demás, usa el campo de arriba."
+msgstr "Showing the first {n} of {total}. For the rest, use the field above."
+
+msgid "{total} vídeos. Marca los que quieras."
+msgstr "{total} videos. Check the ones you want."
+
+msgid "Tiene que quedar al menos un vídeo."
+msgstr "At least one video must stay selected."
+
+msgid "Archivos"
+msgstr "Files"
+
+msgid "Carpeta, nombre y datos que se guardan."
+msgstr "Folder, name and the data that is saved."
+
+msgid "Cambiar…"
+msgstr "Change…"
+
+msgid "Nombre del archivo"
+msgstr "File name"
+
+msgid "Título"
+msgstr "Title"
+
+msgid "Canal y título"
+msgstr "Channel and title"
+
+msgid "Fecha y título"
+msgstr "Date and title"
+
+msgid "Título y código"
+msgstr "Title and code"
+
+msgid "Dentro del archivo"
+msgstr "Inside the file"
+
+msgid "Datos que se guardan con el vídeo o el audio."
+msgstr "Data saved with the video or audio."
+
+msgid "Miniatura como carátula"
+msgstr "Thumbnail as cover art"
+
+msgid "Título, autor y fecha"
+msgstr "Title, author and date"
+
+msgid "Capítulos"
+msgstr "Chapters"
+
+msgid "Ejemplo: {nombre}"
+msgstr "Example: {nombre}"
+
+msgid "Amanecer en la costa"
+msgstr "Sunrise on the coast"
+
+msgid "Mi canal - Amanecer en la costa"
+msgstr "My channel - Sunrise on the coast"
+
+msgid "20260503 - Amanecer en la costa"
+msgstr "20260503 - Sunrise on the coast"
+
+msgid "Amanecer en la costa [a1B2c3]"
+msgstr "Sunrise on the coast [a1B2c3]"
+
+msgid "Opciones adicionales"
+msgstr "Additional options"
+
+msgid "Cualquier otra opción de yt-dlp, escrita a mano."
+msgstr "Any other yt-dlp option, typed by hand."
+
+msgid "Por ejemplo: --limit-rate 5M"
+msgstr "For example: --limit-rate 5M"
+
+msgid "Vaciar"
+msgstr "Clear"
+
+msgid "Opciones de yt-dlp"
+msgstr "yt-dlp options"
+
+msgid "Para lo que todavía no tiene su propio botón. Se añaden a todo lo demás."
+msgstr "For anything that has no button yet. They are added to everything else."
+
+msgid "Orden que se va a ejecutar"
+msgstr "Command that will run"
+
+msgid "Cambia sola según lo que elijas en las demás páginas."
+msgstr "It changes with what you choose on the other pages."
+
+msgid "Hay unas comillas sin cerrar en las opciones adicionales."
+msgstr "There is an unclosed quote in the additional options."
+
+msgid "Orden copiada."
+msgstr "Command copied."
+
+msgid "Versión en uso, actualizaciones y piezas incluidas."
+msgstr "Version in use, updates and included components."
+
+msgid "Elegir otra versión"
+msgstr "Choose another version"
+
+msgid "Si la nueva falla, elige una anterior. Las que no estén guardadas se bajan de internet."
+msgstr "If the new one fails, choose an earlier one. Versions that are not saved are downloaded."
+
+msgid "Buscar ahora"
+msgstr "Check now"
+
+msgid "Avisar de las versiones nuevas"
+msgstr "Notify me of new versions"
+
+msgid "Al abrir la aplicación consulta pypi.org, como mucho dos veces al día"
+msgstr "Checks pypi.org when the app opens, at most twice a day"
+
+msgid "Necesario para YouTube"
+msgstr "Needed for YouTube"
+
+msgid "Une vídeo y audio, y convierte formatos"
+msgstr "Merges video and audio, and converts formats"
+
+msgid "no se encuentra"
+msgstr "not found"
+
+msgid "incluido en la aplicación"
+msgstr "included in the app"
+
+msgid "Listo"
+msgstr "Ready"
+
+msgid "Falta"
+msgstr "Missing"
+
+msgid "Otras piezas"
+msgstr "Other components"
+
+msgid "la más reciente"
+msgstr "latest"
+
+msgid "incluida en la aplicación"
+msgstr "included in the app"
+
+msgid "anterior a la incluida: puede faltarle alguna opción"
+msgstr "older than the included one: some options may be missing"
+
+msgid "guardada"
+msgstr "saved"
+
+msgid "En uso"
+msgstr "In use"
+
+msgid "Usar esta"
+msgstr "Use this one"
+
+msgid "Ajustes de descarga"
+msgstr "Download settings"
+
+msgid "Sistema"
+msgstr "System"

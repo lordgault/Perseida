@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Perseida. Copyright 2026 Patrick. Licencia del código: GPL-3.0-or-later. Esta ficha: CC0-1.0. -->
+<!-- Ficha AppStream escrita por Claude (IA). -->
+<component type="desktop-application">
+  <id>io.github.lordgault.Perseida</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Perseida</name>
+  <summary>Download video and audio with yt-dlp</summary>
+  <summary xml:lang="es">Descarga vídeo y audio con yt-dlp</summary>
+
+  <developer id="io.github.lordgault">
+    <name>Patrick</name>
+  </developer>
+
+  <description>
+    <p>Graphical interface for yt-dlp. Paste a link, choose how you want the file and download it.</p>
+    <ul>
+      <li>Video in MP4 or MKV, or audio only in MP3, AAC or the original format</li>
+      <li>Playlists, subtitles, cover art and chapters</li>
+      <li>Download queue that you can cancel and resume</li>
+      <li>yt-dlp included: update it with a button, or go back to an earlier version</li>
+      <li>Any other yt-dlp option, typed by hand</li>
+    </ul>
+    <p>Only download content you have the right to keep.</p>
+    <p xml:lang="es">Interfaz gráfica para yt-dlp. Pega un enlace, elige cómo quieres el archivo y descárgalo.</p>
+    <ul xml:lang="es">
+      <li>Vídeo en MP4 o MKV, o solo el audio en MP3, AAC o el formato original</li>
+      <li>Listas, subtítulos, carátula y capítulos</li>
+      <li>Cola de descargas que se puede cancelar y seguir</li>
+      <li>yt-dlp incluido: se actualiza con un botón y se puede volver a una versión anterior</li>
+      <li>Cualquier otra opción de yt-dlp, escrita a mano</li>
+    </ul>
+    <p xml:lang="es">Descarga solo contenido que tengas derecho a guardar.</p>
+  </description>
+
+  <launchable type="desktop-id">io.github.lordgault.Perseida.desktop</launchable>
+
+  <url type="homepage">https://github.com/lordgault/Perseida</url>
+  <url type="vcs-browser">https://github.com/lordgault/Perseida</url>
+  <url type="bugtracker">https://github.com/lordgault/Perseida/issues</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/lordgault/Perseida/main/capturas/inicio.png</image>
+      <caption>A video ready to download</caption>
+      <caption xml:lang="es">Un vídeo listo para descargar</caption>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1" date="2026-12-22">
+      <description>
+        <p>First version.</p>
+        <p xml:lang="es">Primera versión.</p>
+      </description>
+    </release>
+  </releases>
+</component>

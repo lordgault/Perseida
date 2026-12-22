@@ -1,0 +1,160 @@
+# Perseida
+
+![Icono de Perseida](data/icons/hicolor/scalable/apps/io.github.lordgault.Perseida.svg)
+
+**Español** · [English](#english)
+
+Perseida es una interfaz gráfica para [yt-dlp](https://github.com/yt-dlp/yt-dlp), el programa de terminal que descarga vídeo y audio. Es para GNU/Linux.
+
+![Ventana de Perseida con un vídeo listo para descargar](capturas/inicio.png)
+
+> ⚠️ **Hecho con IA.** El código, la traducción, el icono y la documentación los ha escrito Claude, una IA de Anthropic, siguiendo las indicaciones de Patrick, autor del proyecto, que lo ha dirigido y probado en su PC. Revísalo antes de usarlo, como con cualquier programa.
+
+Descarga solo contenido que tengas derecho a guardar.
+
+## Qué hace
+
+- Descarga vídeo en MP4 o MKV, con la resolución que elijas, o solo el audio en MP3, AAC o el formato original.
+- Descarga listas enteras o los vídeos que marques, y recuerda los que ya tienes.
+- Guarda subtítulos, carátula, capítulos y datos del vídeo.
+- Pone las descargas en cola. Si cancelas una, al reintentarla sigue por donde iba.
+- Guarda los vídeos en tu carpeta Vídeos y los audios en Música. Puedes cambiar las dos.
+- Avisa cuando sale una versión nueva de yt-dlp y la instala con un botón. Si falla, puedes volver a una anterior. Antes de usar una versión comprueba su firma.
+- Admite cualquier otra opción de yt-dlp escrita a mano, y enseña la orden que va a ejecutar.
+
+Lleva su propio yt-dlp: no usa ni cambia el que tengas instalado, ni su configuración. La interfaz sale en español si tu sistema está en español, y en inglés en los demás casos.
+
+## Instalar
+
+Descarga el archivo de la [última versión](https://github.com/lordgault/Perseida/releases/latest). Los tres formatos son para procesadores de 64 bits de Intel y AMD (x86_64).
+
+### .deb (Ubuntu 26.04)
+
+```
+sudo apt install ./perseida_0.1_amd64.deb
+```
+
+Usa el ffmpeg de Ubuntu, que se instala solo si falta. Para quitarla: `sudo apt remove perseida`.
+
+### Flatpak
+
+```
+flatpak install perseida-0.1-x86_64.flatpak
+```
+
+Necesita GNOME 51, que Flatpak descarga de Flathub si no lo tienes. Tiene permiso para usar internet y para escribir en tu carpeta personal y en otros discos (`/media`, `/run/media` y `/mnt`), para poder guardar donde elijas.
+
+### AppImage
+
+```
+chmod +x perseida-0.1-x86_64.AppImage
+./perseida-0.1-x86_64.AppImage
+```
+
+Usa Python 3.11, GTK 4 y libadwaita 1.5, o posteriores, de tu sistema. Si te faltan, instala `python3-gi`, `gir1.2-gtk-4.0` y `gir1.2-adw-1` (Ubuntu y Debian) o `python3-gobject`, `gtk4` y `libadwaita` (Fedora), o usa el Flatpak.
+
+## Conexiones
+
+Además de conectarse a las webs de las que descargas, Perseida consulta en pypi.org si hay una versión nueva de yt-dlp, como mucho cada 12 horas. Se puede apagar en la página «yt-dlp». Las versiones que elijas se bajan de GitHub.
+
+## Para desarrolladores
+
+### Abrirla desde el código
+
+Necesita Python 3.11 o posterior, GTK 4 y libadwaita 1.5 o posterior. En Ubuntu son los paquetes `python3-gi`, `gir1.2-gtk-4.0` y `gir1.2-adw-1`.
+
+```
+/usr/bin/python3 -B -m perseida
+```
+
+También usa `ffmpeg` y, para YouTube, `deno` o `nodejs` del sistema, si se abre así.
+
+Los ajustes se guardan en `~/.config/perseida/`; la lista de descargas, lo ya descargado y las versiones de yt-dlp que se bajen, en `~/.local/share/perseida/`; la caché de yt-dlp, en `~/.cache/perseida/`.
+
+### Idiomas
+
+Español e inglés, según el idioma del sistema. Los textos del código están en español y el inglés, en `po/en.po`. Tras cambiarlo:
+
+```
+msgfmt -o perseida/locale/en/LC_MESSAGES/perseida.mo po/en.po
+```
+
+### Construir los paquetes
+
+```
+sh empaquetado/deb/construir.sh
+APPIMAGETOOL=/ruta/a/appimagetool sh empaquetado/appimage/construir.sh
+sh empaquetado/flatpak/construir.sh
+```
+
+Compilan en `~/perseida-build` y dejan el paquete en `../paquetes/`. No instalan nada. La primera vez bajan deno (43 MB) y ffmpeg (65 MB) de GitHub y comprueban sus sumas. El Flatpak tarda varios minutos.
+
+- `.deb`: para Ubuntu 26.04. Usa el ffmpeg de Ubuntu. Necesita `curl`, `python3` y `dpkg-deb`.
+- AppImage: usa Python 3.11, GTK 4 y libadwaita 1.5 (o posteriores) del sistema. Necesita [appimagetool](https://github.com/AppImage/appimagetool/releases).
+- Flatpak: usa GNOME 51, de Flathub. Necesita `flatpak`.
+
+### Versiones de yt-dlp
+
+La aplicación consulta en pypi.org qué versiones estables hay, al abrirse y como mucho cada 12 horas; se puede apagar en la página «yt-dlp». Cuando el usuario elige una, la baja de GitHub y comprueba la firma, la suma y que se abre antes de usarla.
+
+### Pruebas
+
+```
+/usr/bin/python3 -B -m unittest discover -s tests -t .
+```
+
+Las de descarga usan un servidor local y necesitan ffmpeg. La que compara las opciones con yt-dlp se omite si Python no encuentra yt-dlp.
+
+### Piezas incluidas
+
+En `perseida/piezas/`:
+
+- `yt-dlp` 2026.12.12, el archivo oficial de https://github.com/yt-dlp/yt-dlp/releases (Unlicense).
+- `mutagen` 1.48.1, de https://pypi.org/project/mutagen/ (GPL-2.0 o posterior). yt-dlp lo usa para poner la carátula.
+
+Los paquetes añaden:
+
+- `deno` 2.9.10, el archivo oficial de https://github.com/denoland/deno/releases (MIT).
+- `ffmpeg` y `ffprobe` (no en el `.deb`), de https://github.com/yt-dlp/FFmpeg-Builds (GPL-3.0 o posterior); la versión exacta está en `empaquetado/deb/copyright-ffmpeg`.
+
+## Licencia y autoría
+
+GPL-3.0 o posterior. Autor: Patrick. El código, la traducción y el icono los ha escrito Claude (IA). La AppImage y el Flatpak llevan ffmpeg, también GPL-3.0 o posterior; dónde está su código fuente se indica en [`empaquetado/deb/copyright-ffmpeg`](empaquetado/deb/copyright-ffmpeg).
+
+---
+
+## English
+
+Perseida is a graphical interface for [yt-dlp](https://github.com/yt-dlp/yt-dlp), the command-line program that downloads video and audio. It runs on GNU/Linux.
+
+> ⚠️ **Made with AI.** The code, translation, icon and documentation were written by Claude, an AI by Anthropic, following the directions of Patrick, the author of the project, who directed it and tested it on his PC. Review it before using it, as with any program.
+
+Only download content you have the right to keep.
+
+### What it does
+
+- Downloads video in MP4 or MKV at the resolution you choose, or audio only in MP3, AAC or the original format.
+- Downloads whole playlists or the videos you select, and remembers the ones you already have.
+- Saves subtitles, cover art, chapters and video details.
+- Queues downloads. If you cancel one, retrying it picks up where it left off.
+- Saves videos in your Videos folder and audio in Music. You can change both.
+- Tells you when a new yt-dlp version is out and installs it with a button. If it fails, you can go back to an earlier one. It checks the signature of each version before using it.
+- Accepts any other yt-dlp option typed by hand, and shows the command it will run.
+
+It includes its own yt-dlp: it does not use or change the one you have installed, or its configuration. The interface is in Spanish on Spanish systems and in English everywhere else.
+
+### Install
+
+Download the file from the [latest release](https://github.com/lordgault/Perseida/releases/latest). All three formats are for 64-bit Intel and AMD processors (x86_64).
+
+- **.deb (Ubuntu 26.04):** `sudo apt install ./perseida_0.1_amd64.deb`. It uses Ubuntu's ffmpeg. To remove it: `sudo apt remove perseida`.
+- **Flatpak:** `flatpak install perseida-0.1-x86_64.flatpak`. It needs GNOME 51, which Flatpak downloads from Flathub if you don't have it. It can use the internet and write to your home folder and other disks (`/media`, `/run/media` and `/mnt`), so you can save wherever you choose.
+- **AppImage:** `chmod +x perseida-0.1-x86_64.AppImage`, then `./perseida-0.1-x86_64.AppImage`. It uses your system's Python 3.11, GTK 4 and libadwaita 1.5, or newer. If you don't have them, use the Flatpak.
+
+### Connections
+
+Besides the sites you download from, Perseida asks pypi.org whether there is a new yt-dlp version, at most every 12 hours. You can turn this off on the “yt-dlp” page. The versions you choose are downloaded from GitHub.
+
+### License
+
+GPL-3.0 or later. The AppImage and the Flatpak include ffmpeg, also GPL-3.0 or later; [`empaquetado/deb/copyright-ffmpeg`](empaquetado/deb/copyright-ffmpeg) says where its source code is.

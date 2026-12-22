@@ -1,0 +1,14 @@
+/* libadwaita 1.6 y posteriores (Ubuntu 26.04 trae la 1.9) usan variables CSS
+   y el color de acento del sistema; estas líneas lo sustituyen por el rojo. */
+:root {
+  --accent-bg-color: #e3202d;
+  --accent-color: #ff5a64;
+  --accent-fg-color: #ffffff;
+  --window-bg-color: #141518;
+  --view-bg-color: #141518;
+  --headerbar-bg-color: #16171a;
+  --sidebar-bg-color: #18191d;
+  --card-bg-color: #1e2025;
+  --dialog-bg-color: #1e2025;
+  --popover-bg-color: #24262c;
+}
