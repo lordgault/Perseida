@@ -93,12 +93,10 @@ msgfmt -o perseida/locale/en/LC_MESSAGES/perseida.mo po/en.po
 ### Construir los paquetes
 
 ```
-sh empaquetado/deb/construir.sh
-APPIMAGETOOL=/ruta/a/appimagetool sh empaquetado/appimage/construir.sh
-sh empaquetado/flatpak/construir.sh
+APPIMAGETOOL=/ruta/a/appimagetool sh empaquetado/todos.sh [CARPETA]
 ```
 
-Compilan en `~/perseida-build` y dejan el paquete en `../paquetes/`. No instalan nada. La primera vez bajan deno (43 MB) y ffmpeg (65 MB) de GitHub y comprueban sus sumas. El Flatpak tarda varios minutos.
+Construye los tres en `~/perseida-build/paquetes/vX.Y` y, si se indica una carpeta, los copia allí. No instala nada. La primera vez baja deno (43 MB) y la última versión de ffmpeg (65 MB) de GitHub y comprueba sus sumas. El Flatpak tarda varios minutos. Para construir uno solo está el `construir.sh` de cada carpeta de `empaquetado/`.
 
 - `.deb`: para Ubuntu 26.04. Usa el ffmpeg de Ubuntu. Necesita `curl`, `python3` y `dpkg-deb`.
 - AppImage: usa Python 3.11, GTK 4 y libadwaita 1.5 (o posteriores) del sistema. Necesita [appimagetool](https://github.com/AppImage/appimagetool/releases).
@@ -126,11 +124,11 @@ En `perseida/piezas/`:
 Los paquetes añaden:
 
 - `deno` 2.9.10, el archivo oficial de https://github.com/denoland/deno/releases (MIT).
-- `ffmpeg` y `ffprobe` (no en el `.deb`), de https://github.com/yt-dlp/FFmpeg-Builds (GPL-3.0 o posterior); la versión exacta está en `empaquetado/deb/copyright-ffmpeg`.
+- `ffmpeg` y `ffprobe` (no en el `.deb`), de https://github.com/yt-dlp/FFmpeg-Builds (GPL-3.0 o posterior); la versión exacta y su código fuente se indican dentro del paquete, en `share/doc/perseida/copyright`.
 
 ## Licencia y autoría
 
-GPL-3.0 o posterior. Autor: Patrick. El código, la traducción y el icono los ha escrito Claude (IA). La AppImage y el Flatpak llevan ffmpeg, también GPL-3.0 o posterior; dónde está su código fuente se indica en [`empaquetado/deb/copyright-ffmpeg`](empaquetado/deb/copyright-ffmpeg).
+GPL-3.0 o posterior. Autor: Patrick. El código, la traducción y el icono los ha escrito Claude (IA). La AppImage y el Flatpak llevan ffmpeg, también GPL-3.0 o posterior; su código fuente se indica en las notas de cada versión.
 
 ---
 
@@ -179,4 +177,4 @@ Version 0.1 has controls for everyday use. All other yt-dlp options can already 
 
 ### License
 
-GPL-3.0 or later. The AppImage and the Flatpak include ffmpeg, also GPL-3.0 or later; [`empaquetado/deb/copyright-ffmpeg`](empaquetado/deb/copyright-ffmpeg) says where its source code is.
+GPL-3.0 or later. The AppImage and the Flatpak include ffmpeg, also GPL-3.0 or later; the notes of each release say where its source code is.

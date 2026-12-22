@@ -21,5 +21,5 @@ install -Dm644 "data/$ID.metainfo.xml" "$RAIZ/share/metainfo/$ID.metainfo.xml"
 install -Dm644 empaquetado/deb/copyright "$DOC/copyright"
 for programa in "$@"; do
     install -m755 "$programa" "$APP/piezas/"
-    [ "$(basename "$programa")" != ffmpeg ] || cat empaquetado/deb/copyright-ffmpeg >> "$DOC/copyright"
+    [ "$(basename "$programa")" != ffmpeg ] || cat "$(dirname "$programa")/copyright-ffmpeg" >> "$DOC/copyright"
 done
