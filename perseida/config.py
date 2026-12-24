@@ -3,6 +3,7 @@
 
 import json
 import os
+import tempfile
 from pathlib import Path
 
 from .i18n import _
@@ -42,13 +43,38 @@ INICIALES = {
     "datos": True,
     "capitulos": True,
     "adicionales": "",
+    "adicionales_web": "",      # de qué web son las credenciales escritas en «adicionales»
+    "cookies": "no",
+    "cookies_navegador": "firefox",
+    "cookies_perfil": "",       # nombre o carpeta; vacío, el último usado
+    "cookies_archivo": "",
+    "cuenta_web": "",
+    "cuenta_usuario": "",
+    "cuenta_clave": "",
+    "cuenta_codigo": "",
+    "clave_video": "",
+    "proxy": "",
+    "limite": "",               # vacíos, lo que haga yt-dlp por su cuenta
+    "fragmentos": "",
+    "reintentos": "",
+    "reintentos_fragmento": "",
+    "espera_reintentos": "",
+    "pausa": "",
+    "pausa_maxima": "",
+    "pausa_peticiones": "",
+    "tiempo_maximo": "",
+    "ip": "",
+    "direccion_origen": "",
     "ytdlp": "",                # versión de yt-dlp elegida; vacía, la incluida
     "ytdlp_descartada": "",     # versión de la que el usuario se volvió atrás: no se avisa de ella
     "buscar_versiones": True,
 }
 
-# Valen solo para el enlace actual: no se guardan.
-PASAJEROS = ("elementos_lista",)
+# Valen solo mientras la aplicación está abierta: no se guardan.
+PASAJEROS = ("elementos_lista", "cuenta_clave", "cuenta_codigo", "clave_video")
+
+# Lo que se quita de un ajuste antes de escribirlo en el disco: {clave: función}. Lo llena opciones.py.
+FILTROS = {}
 
 OPCIONES = {
     "tipo": ("video", "audio"),
@@ -57,6 +83,9 @@ OPCIONES = {
     "audio": ("mp3", "aac", "best"),
     "subtitulos_dentro": ("si", "no"),
     "lista": ("no", "si"),
+    "cookies": ("no", "navegador", "archivo"),
+    "cookies_navegador": ("firefox", "chrome", "chromium", "brave", "edge", "opera", "vivaldi"),
+    "ip": ("", "4", "6"),
     "nombre": ("titulo", "canal", "fecha", "id"),
 }
 
@@ -69,11 +98,36 @@ def leer_json(ruta):
     return datos if isinstance(datos, dict) else {}
 
 
+def carpeta_privada(ruta):
+    """Crea la carpeta, si falta, y la deja solo para el usuario."""
+    ruta.mkdir(mode=0o700, parents=True, exist_ok=True)
+    ruta.chmod(0o700)
+    return ruta
+
+
 def guardar_json(ruta, datos):
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = ruta.with_suffix(".tmp")
-    tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(ruta)
+    carpeta_privada(ruta.parent)
+    descriptor, tmp = tempfile.mkstemp(prefix="." + ruta.name, dir=ruta.parent)
+    try:
+        # Un carácter que no cabe en UTF-8 queda como «\\udXXX», que JSON también entiende.
+        with os.fdopen(descriptor, "w", encoding="utf-8", errors="backslashreplace") as f:
+            f.write(json.dumps(datos, indent=2, ensure_ascii=False))
+        os.replace(tmp, ruta)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def proteger():
+    """Deja las carpetas de la aplicación y sus archivos solo para el usuario."""
+    for carpeta in (carpeta_config(), carpeta_datos(), carpeta_cache()):
+        try:
+            carpeta_privada(carpeta)
+            for archivo in carpeta.iterdir():
+                if archivo.is_file() and not archivo.is_symlink():
+                    archivo.chmod(0o600)
+        except OSError:
+            continue        # otro sistema de archivos o sin permiso: se usa como esté
 
 
 class Ajustes:
@@ -112,4 +166,5 @@ class Ajustes:
         self._avisar.append(funcion)
 
     def guardar(self):
-        guardar_json(self.ruta, {k: v for k, v in self._valores.items() if k not in PASAJEROS})
+        guardar_json(self.ruta, {k: FILTROS.get(k, lambda v: v)(v) for k, v in self._valores.items()
+                                 if k not in PASAJEROS})

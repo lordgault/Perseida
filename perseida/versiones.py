@@ -43,6 +43,20 @@ _N = int(
     "fb085fef4623b26493fcd98d", 16)
 
 
+_proxy = ""
+
+
+def usar_proxy(proxy):
+    """El de los ajustes; vacío, el del sistema. Solo valen los HTTP (ver proxy_valido)."""
+    global _proxy
+    _proxy = proxy
+
+
+def proxy_valido(proxy):
+    """Si estas consultas pueden pasar por él. Con un SOCKS no pueden."""
+    return not proxy or "://" not in proxy or proxy.lower().startswith("http://")
+
+
 class Fallo(Exception):
     """El texto se enseña al usuario."""
 
@@ -54,8 +68,12 @@ def clave(version):
 # ----- lista de versiones -----
 def _leer(direccion, maximo, cabeceras=None):
     peticion = urllib.request.Request(direccion, headers={"User-Agent": "Perseida", **(cabeceras or {})})
+    manejadores = []
+    if _proxy and proxy_valido(_proxy):
+        completo = _proxy if "://" in _proxy else "http://" + _proxy
+        manejadores.append(urllib.request.ProxyHandler({"http": completo, "https": completo}))
     try:
-        with urllib.request.urlopen(peticion, timeout=30) as r:
+        with urllib.request.build_opener(*manejadores).open(peticion, timeout=30) as r:
             datos = r.read(maximo + 1)
     except urllib.error.HTTPError as e:
         raise Fallo(_("El servidor de yt-dlp ha respondido con el error {n}.").format(n=e.code)) from e

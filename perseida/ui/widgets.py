@@ -151,8 +151,8 @@ def fila_segmentos(aj, clave, titulo, opciones, subtitulo=""):
     return fila
 
 
-def fila_texto(aj, clave, titulo):
-    fila = Adw.EntryRow(title=titulo)
+def fila_texto(aj, clave, titulo, secreta=False):
+    fila = (Adw.PasswordEntryRow if secreta else Adw.EntryRow)(title=titulo)
 
     def poner(v):
         if fila.get_text() != v:    # al escribir, no mover el cursor

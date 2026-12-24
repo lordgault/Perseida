@@ -4,10 +4,13 @@
 import json
 import os
 import re
+import secrets
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from collections import deque
 from pathlib import Path
@@ -19,8 +22,8 @@ PIEZAS = Path(__file__).resolve().parent / "piezas"
 INCLUIDO = PIEZAS / "yt-dlp"
 _en_uso = INCLUIDO
 
-# Marcas con las que se reconocen las líneas pedidas a yt-dlp entre las demás.
-PROGRESO, PROCESO, VIDEO, ARCHIVO = "UDP ", "UDF ", "UDV ", "UDR "
+# Clases de líneas que se piden a yt-dlp. Cada proceso les pone delante su propia marca (ver seguimiento()).
+PROGRESO, PROCESO, VIDEO, ARCHIVO = "P", "F", "V", "R"
 
 
 def usar(ruta):
@@ -62,8 +65,14 @@ def opciones_base():
     return base
 
 
-def orden(argumentos):
-    return [sys.executable or "/usr/bin/python3", "-B", str(_en_uso), *opciones_base(), *argumentos]
+def orden():
+    """Las opciones y el enlace no van aquí, sino por la entrada estándar (ver entrada())."""
+    return [sys.executable or "/usr/bin/python3", "-B", str(_en_uso), "--ignore-config", "--config-locations", "-"]
+
+
+def entrada(argumentos):
+    """Las opciones como las lee yt-dlp de un archivo de configuración."""
+    return "\n".join(shlex.quote(a) for a in [*opciones_base(), *argumentos]) + "\n"
 
 
 def entorno():
@@ -71,7 +80,9 @@ def entorno():
     # mutagen permite poner la carátula en más tipos de archivo.
     env["PYTHONPATH"] = os.pathsep.join(str(p) for p in sorted(PIEZAS.glob("*.whl")))
     env["PYTHONUNBUFFERED"] = "1"
-    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONIOENCODING"] = "utf-8:surrogateescape"
+    if env.get("FLATPAK_ID"):       # aquí busca yt-dlp los navegadores, que están fuera del Flatpak
+        env["XDG_CONFIG_HOME"] = env.get("HOST_XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return env
 
 
@@ -90,18 +101,28 @@ class Proceso:
 
     despachar(funcion, *args) lleva cada aviso al hilo de la ventana.
     al_acabar(codigo, errores) se llama una sola vez, tras la última línea.
+    marca: la de seguimiento(), si se ha pedido. carpeta: una temporal que se borra al terminar.
     """
 
-    def __init__(self, argumentos, despachar, al_linea, al_acabar):
+    def __init__(self, argumentos, enlace, despachar, al_linea, al_acabar, marca=None, carpeta=None):
+        self._marca, self._carpeta = marca, carpeta
         self._despachar = despachar
         self._al_linea = al_linea
         self._al_acabar = al_acabar
         self.cancelado = False
         self._errores = deque(maxlen=60)
-        self._p = subprocess.Popen(orden(argumentos), env=entorno(), stdin=subprocess.DEVNULL,
+        # Un enlace que empiece por «-» solo puede ir detrás de «--», y eso exige ponerlo en la orden.
+        suelto = ["--", enlace] if enlace.startswith("-") else []
+        texto = entrada([*argumentos, *([enlace] if enlace and not suelto else [])])
+        self._p = subprocess.Popen([*orden(), *suelto], env=entorno(), stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                    encoding="utf-8", errors="replace", start_new_session=True)
         threading.Thread(target=self._leer, daemon=True).start()
+        try:
+            self._p.stdin.buffer.write(texto.encode("utf-8", "surrogateescape"))
+            self._p.stdin.close()
+        except BrokenPipeError:
+            pass        # no ha llegado a abrirse: lo dirán sus errores
 
     def _leer(self):
         errores = threading.Thread(target=self._leer_errores, daemon=True)
@@ -110,12 +131,14 @@ class Proceso:
             self._despachar(self._al_linea, linea.rstrip("\n"))
         codigo = self._p.wait()
         errores.join()
+        if self._carpeta:
+            shutil.rmtree(self._carpeta, ignore_errors=True)
         self._despachar(self._al_acabar, codigo, "".join(self._errores).strip())
 
     def _leer_errores(self):
         for linea in self._p.stderr:
             # Con --print, yt-dlp manda también por aquí parte del seguimiento.
-            if linea.startswith((PROGRESO, PROCESO, VIDEO, ARCHIVO)):
+            if self._marca and linea.startswith(self._marca):
                 self._despachar(self._al_linea, linea.rstrip("\n"))
             else:
                 self._errores.append(linea)
@@ -141,22 +164,71 @@ class Proceso:
 
 
 # ----- analizar -----
+def texto_limpio(texto):
+    """El texto, solo con caracteres que admiten la ventana y el disco."""
+    return str(texto).encode("utf-8", "replace").decode("utf-8").replace("\0", "")
+
+
+def _numero(n):
+    return n if type(n) in (int, float) and 0 <= n < 1e15 else None
+
+
+def _textos(d, *claves):
+    return {k: texto_limpio(d[k]) for k in claves if isinstance(d.get(k), (str, int, float))}
+
+
+def _lista(d, clave):
+    v = d.get(clave)
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def resumir(info):
+    """Lo que usa la ventana de la respuesta de yt-dlp."""
+    if not isinstance(info, dict):
+        return None
+    r = _textos(info, "_type", "title", "uploader", "channel", "upload_date", "thumbnail")
+    r["duration"] = _numero(info.get("duration"))
+    if isinstance(info.get("entries"), list):
+        r["entries"] = [{**_textos(v, "title", "url"), "duration": _numero(v.get("duration"))}
+                        for v in _lista(info, "entries")]
+    r["thumbnails"] = [{**_textos(t, "url"), "width": _numero(t.get("width"))} for t in _lista(info, "thumbnails")]
+    r["formats"] = [{**_textos(f, "format_id", "vcodec", "acodec", "ext"),
+                     **{k: _numero(f.get(k)) for k in ("height", "filesize", "filesize_approx")}}
+                    for f in _lista(info, "formats")]
+    return r
+
+
+def _copiar_cookies(argumentos):
+    """yt-dlp escribe en el archivo de cookies: se le da una copia. Devuelve (argumentos, carpeta que borrar)."""
+    if "--cookies" not in argumentos[:-1]:
+        return argumentos, None
+    i = argumentos.index("--cookies") + 1
+    carpeta = tempfile.mkdtemp(prefix="cookies-", dir=config.carpeta_privada(config.carpeta_cache()))
+    try:
+        shutil.copyfile(argumentos[i], Path(carpeta) / "cookies.txt")
+    except OSError:
+        shutil.rmtree(carpeta, ignore_errors=True)
+        raise
+    return [*argumentos[:i], str(Path(carpeta) / "cookies.txt"), *argumentos[i + 1:]], carpeta
+
+
 def analizar(argumentos, enlace, despachar, al_acabar):
-    """al_acabar(info, errores): info es el diccionario de yt-dlp, o None si ha fallado."""
+    """al_acabar(info, errores): info es lo que da resumir(), o None si ha fallado."""
     lineas = []
 
-    def fin(codigo, errores):
+    def fin(_codigo, errores):
         info = None
         for linea in reversed(lineas):
             if linea.startswith("{"):
                 try:
-                    info = json.loads(linea)
-                except ValueError:
+                    info = resumir(json.loads(linea))
+                except (ValueError, RecursionError):
                     pass
                 break
         al_acabar(info, errores)
 
-    return Proceso([*argumentos, "-J", "--flat-playlist", "--", enlace], despachar, lineas.append, fin)
+    argumentos, carpeta = _copiar_cookies(argumentos)
+    return Proceso([*argumentos, "-J", "--flat-playlist"], enlace, despachar, lineas.append, fin, carpeta=carpeta)
 
 
 def miniatura(info):
@@ -167,6 +239,41 @@ def miniatura(info):
         return min(buenas, key=lambda t: abs((t.get("width") or 0) - 480))["url"]
     unica = info.get("thumbnail") or (todas[-1]["url"] if todas else "")
     return unica if str(unica).startswith(("http://", "https://")) else ""
+
+
+MAXIMO_MINIATURA = 8_000_000
+
+
+def bajar_miniatura(argumentos, direccion, despachar, al_acabar):
+    """La baja yt-dlp. al_acabar(datos): la imagen, o None.
+
+    argumentos: los de opciones.de_miniatura().
+    """
+    carpeta = Path(tempfile.mkdtemp(prefix="miniatura-", dir=config.carpeta_privada(config.carpeta_cache())))
+    ficha = carpeta / "ficha.json"
+    ficha.write_text(json.dumps({"id": "m", "title": "m", "extractor": "generic", "extractor_key": "Generic",
+                                 "webpage_url": direccion, "formats": [],
+                                 "thumbnails": [{"id": "0", "url": direccion}]}), encoding="utf-8")
+
+    def fin(_codigo, _errores):
+        datos = None
+        try:
+            imagen = next((a for a in carpeta.iterdir() if a.name.startswith("imagen.")), None)
+            if imagen and imagen.stat().st_size <= MAXIMO_MINIATURA:
+                datos = imagen.read_bytes()
+        except OSError:
+            pass
+        shutil.rmtree(carpeta, ignore_errors=True)
+        al_acabar(datos)
+
+    convertir = ["--convert-thumbnails", "png"] if ffmpeg() else []
+    proceso = Proceso([*argumentos, "--load-info-json", str(ficha), "--skip-download", "--ignore-no-formats-error",
+                       "--write-thumbnail", *convertir, "-P", str(carpeta), "-o", "imagen.%(ext)s"],
+                      "", despachar, lambda _linea: None, fin)
+    reloj = threading.Timer(25, proceso.matar)
+    reloj.daemon = True
+    reloj.start()
+    return proceso
 
 
 def formatos(info):
@@ -185,25 +292,45 @@ def formatos(info):
 
 
 # ----- descargar -----
-SEGUIMIENTO = [
-    "--newline", "--progress", "--progress-delta", "0.3",
-    "--progress-template", "download:" + PROGRESO +
-    '{"p":%(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate,speed,eta})j,"i":%(info.{vcodec})j}',
-    "--progress-template", "postprocess:" + PROCESO + "%(progress.{status,postprocessor})j",
-    "--print", "before_dl:" + VIDEO + "%(.{title,playlist_autonumber,n_entries})j",
-    "--print", "after_move:" + ARCHIVO + "%(filepath)j",
-]
+def seguimiento(marca):
+    """Opciones con las que yt-dlp cuenta lo que hace.
+
+    marca: el texto con el que empiezan sus líneas, distinto en cada proceso.
+    """
+    return [
+        "--newline", "--progress", "--progress-delta", "0.3",
+        "--progress-template", "download:" + marca + PROGRESO +
+        '{"p":%(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate,speed,eta})j,"i":%(info.{vcodec})j}',
+        "--progress-template", "postprocess:" + marca + PROCESO + "%(progress.{status,postprocessor})j",
+        "--print", "before_dl:" + marca + VIDEO + "%(.{title,playlist_autonumber,n_entries})j",
+        "--print", "after_move:" + marca + ARCHIVO + "%(filepath)j",
+    ]
 
 
-def interpretar(linea):
-    """(marca, datos) si es una línea de seguimiento; (None, None) si no."""
-    for marca in (PROGRESO, PROCESO, VIDEO, ARCHIVO):
-        if linea.startswith(marca):
-            try:
-                return marca, json.loads(linea[len(marca):])
-            except ValueError:
-                break
+def interpretar(linea, marca):
+    """(clase, datos) si es una línea de seguimiento de ese proceso; (None, None) si no."""
+    clase, texto = linea[len(marca):len(marca) + 1], linea[len(marca) + 1:]
+    if linea.startswith(marca) and clase in (PROGRESO, PROCESO, VIDEO, ARCHIVO):
+        try:
+            datos = json.loads(texto)
+        except (ValueError, RecursionError):
+            return None, None
+        if isinstance(datos, str if clase == ARCHIVO else dict):
+            return clase, datos
     return None, None
+
+
+def descargar(argumentos, enlace, despachar, al_dato, al_acabar):
+    """al_dato(clase, datos): ver seguimiento()."""
+    marca = secrets.token_hex(12)
+
+    def linea(li):
+        clase, datos = interpretar(li, marca)
+        if clase:
+            al_dato(clase, datos)
+
+    argumentos, carpeta = _copiar_cookies(argumentos)
+    return Proceso([*seguimiento(marca), *argumentos], enlace, despachar, linea, al_acabar, marca, carpeta)
 
 
 # Errores frecuentes, en el orden en que se buscan. El texto original se ve en «Ver detalle».
@@ -216,6 +343,9 @@ ERRORES = [
     (r"not available in your country|geo.?restrict|not available from your location", _("El vídeo no está disponible en tu país")),
     (r"[Vv]ideo unavailable|no longer available|has been removed", _("El vídeo ya no está disponible")),
     (r"login required|requires authentication|[Ll]og in|--cookies", _("Hay que iniciar sesión en la web para ver este vídeo")),
+    (r"could not find \S+ cookies database|cookies database|failed to load cookies|Netscape format cookies",
+     _("No se han podido leer las cookies. Revisa la página «Cuentas»")),
+    (r"Proxy Authentication Required|Unable to connect to proxy|ProxyError|SOCKS|proxy", _("El proxy no responde o pide usuario y contraseña")),
     (r"No space left", _("No queda espacio en el disco")),
     (r"Permission denied|Read-only file system", _("No se puede escribir en la carpeta de destino")),
     (r"ffmpeg not found|ffmpeg is not installed|ffprobe and ffmpeg not found", _("Falta ffmpeg, que une y convierte los archivos")),

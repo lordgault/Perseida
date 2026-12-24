@@ -57,15 +57,26 @@ class Opciones(unittest.TestCase):
 
     def test_orden_legible_equivale_a_los_argumentos(self):
         import shlex
-        aj = ajustes(subtitulos=True, elementos_lista="1:5", adicionales="--limit-rate 5M")
+        aj = ajustes(subtitulos=True, elementos_lista="1:5", adicionales="--limit-rate 5M", proxy="h:1", pausa="1,5")
         texto = opciones.orden_legible(aj, "/tmp/mis vídeos", "/tmp/d.txt", "https://e.org/?a=1&b=2")
         self.assertEqual(shlex.split(texto.replace("\\\n", ""))[2:],
                          args(aj) + ["--", "https://e.org/?a=1&b=2"])
 
+    def test_red(self):
+        a = args(ajustes(limite="4,2M", reintentos="infinite", ip="4", pausa="1", pausa_maxima="3", tiempo_maximo="20"))
+        for opcion, valor in (("--limit-rate", "4.2M"), ("--retries", "infinite"), ("--max-sleep-interval", "3"),
+                              ("--socket-timeout", "20")):
+            self.assertEqual(a[a.index(opcion) + 1], valor)
+        self.assertIn("--force-ipv4", a)
+        for malo in ({"limite": "mucho"}, {"fragmentos": "0"}, {"pausa_maxima": "3"}, {"pausa": "5", "pausa_maxima": "3"},
+                     {"tiempo_maximo": "0"}, {"reintentos": "--exec"}, {"cookies": "archivo"}):
+            with self.assertRaises(opciones.Fallo):
+                args(ajustes(**malo))
+
     @unittest.skipIf(yt_dlp is None, "yt-dlp no está instalado")
     def test_yt_dlp_acepta_todas_las_combinaciones(self):
-        claves = list(config.OPCIONES)
-        for valores in itertools.product(*config.OPCIONES.values()):
+        claves = [k for k in config.OPCIONES if not k.startswith("cookies")]
+        for valores in itertools.product(*(config.OPCIONES[k] for k in claves)):
             for marcado in (True, False):
                 aj = ajustes(**dict(zip(claves, valores)), elementos_lista="1:5, 8" if marcado else "",
                              **{k: marcado for k, v in config.INICIALES.items() if type(v) is bool})

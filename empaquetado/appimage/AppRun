@@ -10,7 +10,7 @@ unset APPDIR APPIMAGE ARGV0 OWD
 PYTHON=/usr/bin/python3
 [ -x "$PYTHON" ] || PYTHON=python3
 
-if ! "$PYTHON" -B -c '
+if ! "$PYTHON" -I -B -c '
 import sys
 import gi
 gi.require_version("Gtk", "4.0")
@@ -30,4 +30,4 @@ Perseida needs Python 3.11 or newer with GTK 4 and libadwaita 1.5 or newer (PyGO
     exit 1
 fi
 
-exec "$PYTHON" "$AQUI/usr/bin/perseida" "$@"
+exec "$PYTHON" -I "$AQUI/usr/bin/perseida" "$@"

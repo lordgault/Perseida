@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Lanzador. Busca la aplicación en ../lib/perseida, igual en el .deb, el Flatpak y la AppImage.
 import sys

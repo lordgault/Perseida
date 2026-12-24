@@ -3,7 +3,6 @@
 
 import signal
 import threading
-import urllib.request
 from pathlib import Path
 
 import gi
@@ -31,6 +30,7 @@ class App(Adw.Application):
         self.enlace = ""
         self._guardado = self._reloj_tamano = 0
         self.analisis = None        # el proceso que está analizando el enlace
+        self.miniatura = None       # el que está bajando la imagen
         self.info = None            # lo que ha respondido yt-dlp
         self.lista = []             # los vídeos, si el enlace es una lista
         self.formato = None         # el elegido en la tabla de formatos
@@ -64,8 +64,10 @@ class App(Adw.Application):
 
     def do_activate(self):
         if not self.win:
+            config.proteger()
             self.ajustes = config.Ajustes()
-            self.cola = C.Cola(en_la_ventana, self._cola_cambiada)
+            self.cola = C.Cola(en_la_ventana, self._cola_cambiada,
+                               credenciales=lambda enlace: opciones.credenciales(self.ajustes, enlace))
             self._crear()
             self.ajustes.al_cambiar(self._ajuste_cambiado)
             self.actualizar_orden()
@@ -236,12 +238,13 @@ class App(Adw.Application):
             self.actualizar_orden()
 
     def olvidar_analisis(self):
-        if self.analisis:
-            self.analisis.matar()
-        self.analisis = self.info = None
+        for proceso in (self.analisis, self.miniatura):
+            if proceso:
+                proceso.matar()
+        self.analisis = self.miniatura = self.info = None
         self.lista = []
         self.formato = None
-        self.ajustes["elementos_lista"] = ""
+        self.ajustes["elementos_lista"] = self.ajustes["clave_video"] = ""
         self.paginas["inicio"].ver(None)
         self.paginas["formato"].ver_formatos([])
         self.paginas["listas"].ver_lista("", [])
@@ -249,19 +252,24 @@ class App(Adw.Application):
     def analizar(self):
         if not self.enlace or self.analisis:
             return
-        elementos = self.ajustes["elementos_lista"]     # los pudo escribir antes de analizar
+        # Los pudo escribir antes de analizar.
+        escritos = {k: self.ajustes[k] for k in ("elementos_lista", "clave_video")}
         self.olvidar_analisis()
-        self.ajustes["elementos_lista"] = elementos
+        for clave, valor in escritos.items():
+            self.ajustes[clave] = valor
         try:
             self.analisis = proceso = motor.analizar(
-                opciones.de_analisis(self.ajustes), self.enlace, en_la_ventana,
+                opciones.de_analisis(self.ajustes, self.enlace), self.enlace, en_la_ventana,
                 lambda info, errores: self._analizado(proceso, info, errores))
-        except ValueError:
-            self.avisar(_("Hay unas comillas sin cerrar en «Opciones adicionales»."))
+        except opciones.Fallo as e:
+            self.avisar(str(e))
             return
         except OSError as e:
-            self.paginas["inicio"].ver_fallo(_("No se ha podido abrir yt-dlp"), str(e))
+            self.paginas["inicio"].ver_fallo(_("No se ha podido empezar el análisis"), str(e))
             return
+        if opciones.falta_clave(self.ajustes, self.enlace):
+            self.avisar(_("Falta la contraseña de {web} en la página «Cuentas». Se analiza sin ella.").format(
+                web=self.ajustes["cuenta_web"]))
         self.paginas["inicio"].ver("espera")
 
     def _analizado(self, proceso, info, errores):
@@ -274,7 +282,7 @@ class App(Adw.Application):
             return
         self.info = info
         if info.get("_type") in ("playlist", "multi_video"):
-            self.lista = [v for v in info.get("entries") or [] if v]
+            self.lista = info.get("entries") or []
             self.paginas["listas"].ver_lista(info.get("title") or _("Lista"), self.lista)
             elementos = self.ajustes["elementos_lista"]
             if elementos:       # marca los que se escribieron antes de analizar
@@ -284,19 +292,27 @@ class App(Adw.Application):
             self.paginas["formato"].ver_formatos(motor.formatos(info))
         inicio.ver_info(info)
         self._mostrar_eleccion()
-        direccion = motor.miniatura(info)
-        if direccion:
-            threading.Thread(target=self._bajar_miniatura, args=(info, direccion), daemon=True).start()
+        self._pedir_miniatura(info)
 
-    def _bajar_miniatura(self, info, direccion):
+    def _pedir_miniatura(self, info):
+        direccion = motor.miniatura(info)
         try:
-            with urllib.request.urlopen(direccion, timeout=15) as r:
-                datos = r.read(8_000_001)
-            if len(datos) <= 8_000_000:
-                textura = Gdk.Texture.new_from_bytes(GLib.Bytes.new(datos))
-                en_la_ventana(lambda: self.paginas["inicio"].ver_imagen(textura) if info is self.info else None)
-        except (OSError, ValueError, GLib.Error):
+            conexion = opciones.de_miniatura(self.ajustes)
+            if direccion and conexion is not None:
+                self.miniatura = motor.bajar_miniatura(conexion, direccion, en_la_ventana,
+                                                       lambda datos: self._ver_miniatura(info, datos))
+        except (opciones.Fallo, OSError):
             pass        # sin miniatura se puede descargar igual
+
+    def _ver_miniatura(self, info, datos):
+        if info is not self.info:
+            return
+        self.miniatura = None
+        if datos:
+            try:
+                self.paginas["inicio"].ver_imagen(Gdk.Texture.new_from_bytes(GLib.Bytes.new(datos)))
+            except GLib.Error:
+                pass
 
     def elegir_formato(self, formato):
         """formato: uno de motor.formatos(), o None para seguir los ajustes."""
@@ -335,12 +351,19 @@ class App(Adw.Application):
             return
         try:
             argumentos = opciones.argumentos(self.ajustes, self.carpeta(), self._registro(), self.formato)
-        except ValueError:
-            self.avisar(_("Hay unas comillas sin cerrar en «Opciones adicionales»."))
+            credenciales = opciones.credenciales(self.ajustes, self.enlace)
+        except opciones.Fallo as e:
+            self.avisar(str(e))
             return
         self.cola.anadir(C.Descarga(self.info.get("title") or self.enlace, self.enlace,
-                                    motor.SEGUIMIENTO + argumentos, self._resumen()))
+                                    argumentos, self._resumen(), credenciales))
         self.mostrar("descargas")
+
+    def reintentar(self, d):
+        try:
+            self.cola.reintentar(d)
+        except opciones.Fallo as e:
+            self.avisar(str(e))
 
     def _cola_cambiada(self, d):
         pagina = self.paginas["descargas"]
@@ -382,8 +405,23 @@ class App(Adw.Application):
         motor.usar(versiones.ruta(elegida))
         self._leer_version()
         self.ajustes.al_cambiar(lambda k: self._pintar_version() if k == "buscar_versiones" else None)
-        if toca and self.ajustes["buscar_versiones"]:
+        if toca and self.ajustes["buscar_versiones"] and versiones.proxy_valido(opciones.proxy(self.ajustes)):
             self.buscar_versiones(False)
+
+    def _con_conexion(self, seguir):
+        """Antes de conectar con pypi.org o GitHub: usa el proxy o, si no puede, pide permiso."""
+        proxy = opciones.proxy(self.ajustes)
+        versiones.usar_proxy(proxy)
+        if versiones.proxy_valido(proxy):
+            seguir()
+            return
+        aviso = Adw.AlertDialog(heading=_("¿Conectar sin el proxy?"), body=_(
+            "Las versiones de yt-dlp se buscan y se bajan sin pasar por un proxy SOCKS. "
+            "pypi.org y GitHub verán tu dirección de internet."))
+        aviso.add_response("no", _("Cancelar"))
+        aviso.add_response("si", _("Conectar sin proxy"))
+        aviso.connect("response", lambda _d, r: seguir() if r == "si" else None)
+        aviso.present(self.win)
 
     def _leer_version(self):
         self._en_hilo(motor.version, self._version_leida)
@@ -430,8 +468,10 @@ class App(Adw.Application):
 
     def buscar_versiones(self, pedida):
         """pedida: la ha pedido el usuario, así que se le dice el resultado."""
-        if self.ocupada:
-            return
+        if not self.ocupada:
+            self._con_conexion(lambda: self._buscar_versiones(pedida))
+
+    def _buscar_versiones(self, pedida):
         self.ocupada = _("Buscando versiones de yt-dlp…")
         self._pintar_version()
         self._en_hilo(versiones.consultar, lambda lista, error: self._versiones_leidas(lista, error, pedida))
@@ -447,6 +487,12 @@ class App(Adw.Application):
     def usar_version(self, version):
         if self.ocupada:
             return
+        if versiones.guardada(version):
+            self._usar_version(version)
+        else:
+            self._con_conexion(lambda: self._usar_version(version))
+
+    def _usar_version(self, version):
         self.ocupada = _("Preparando yt-dlp {version}…").format(version=version)
         self._pintar_version()
         self._en_hilo(lambda: versiones.bajar(version), lambda _r, error: self._version_preparada(version, error))
@@ -509,6 +555,17 @@ class App(Adw.Application):
             dialogo.set_initial_folder(Gio.File.new_for_path(str(self.carpeta(tipo))))
         dialogo.select_folder(self.win, None, self._carpeta_elegida, tipo)
 
+    def elegir_cookies(self):
+        Gtk.FileDialog(title=_("Archivo de cookies")).open(self.win, None, self._cookies_elegidas)
+
+    def _cookies_elegidas(self, dialogo, resultado):
+        try:
+            ruta = dialogo.open_finish(resultado).get_path()
+        except GLib.Error:      # el usuario ha cancelado
+            return
+        if ruta:
+            self.ajustes["cookies_archivo"] = ruta
+
     def _carpeta_elegida(self, dialogo, resultado, tipo):
         try:
             ruta = dialogo.select_folder_finish(resultado).get_path()
@@ -524,9 +581,10 @@ class App(Adw.Application):
         try:
             orden = opciones.orden_legible(self.ajustes, self.carpeta(),
                                            self._registro(), self.enlace, self.formato)
-        except ValueError:
-            orden = None
-        self.paginas["opciones"].pintar(orden)
+            fallo = ""
+        except opciones.Fallo as e:
+            orden, fallo = None, str(e)
+        self.paginas["opciones"].pintar(orden, fallo)
         if self.info:
             self._mostrar_eleccion()
 

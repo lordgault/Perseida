@@ -16,6 +16,7 @@ Priority: optional
 Architecture: amd64
 Installed-Size: $(du -sk "$RAIZ/usr" | cut -f1)
 Depends: python3 (>= 3.11), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.5), ffmpeg, libc6 (>= 2.27), libgcc-s1
+Recommends: python3-secretstorage
 Maintainer: Patrick <lordgault@users.noreply.github.com>
 Homepage: https://github.com/lordgault/Perseida
 Description: Interfaz gráfica para yt-dlp

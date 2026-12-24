@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Las ocho páginas de la ventana."""
+"""Las páginas de la ventana."""
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
@@ -189,7 +189,7 @@ class FilaDescarga(Gtk.Box):
                 arriba.append(W.boton(_("Abrir carpeta"), lambda: app.abrir_carpeta(d)))
             if d.estado != C.TERMINADA:
                 arriba.append(W.boton(_("Descargar otra vez") if d.estado == C.OMITIDA else _("Reintentar"),
-                                      lambda: cola.reintentar(d)))
+                                      lambda: app.reintentar(d)))
         self.append(arriba)
         self.barra = Gtk.ProgressBar(visible=d.estado == C.CURSO)
         self.append(self.barra)
@@ -411,6 +411,75 @@ class Archivos(Pagina):
             "id": _("Amanecer en la costa [a1B2c3]")}[self.aj["nombre"]]))
 
 
+class Cuentas(Pagina):
+    clave, icono = "cuentas", "avatar-default-symbolic"
+    titulo, descripcion = _("Cuentas"), _("Para los vídeos que piden iniciar sesión.")
+
+    def crear(self):
+        self.caja.append(W.grupo(
+            _("Cookies"), _("Es lo que hay que usar con YouTube, que no admite usuario y contraseña. "
+                            "Cada web recibe solo las suyas."),
+            [W.fila_segmentos(self.aj, "cookies", _("De dónde se toman"),
+                              [("no", _("No usar")), ("navegador", _("Navegador")), ("archivo", _("Archivo"))])]))
+        navegador = W.grupo(filas=[
+            W.fila_desplegable(self.aj, "cookies_navegador", _("Navegador"), [
+                ("firefox", "Firefox"), ("chrome", "Chrome"), ("chromium", "Chromium"), ("brave", "Brave"),
+                ("edge", "Edge"), ("opera", "Opera"), ("vivaldi", "Vivaldi")],
+                _("Tiene que tener la sesión iniciada en la web")),
+            W.fila_texto(self.aj, "cookies_perfil", _("Perfil o carpeta. Vacío, el último usado"))])
+        self.aviso_llavero = W.etiqueta(
+            _("Los navegadores que no son Firefox guardan las cookies cifradas y pueden no leerse, "
+              "sobre todo desde el Flatpak."), "caption", "dim-label")
+        self.caja.append(navegador)
+        self.caja.append(self.aviso_llavero)
+        self.archivo = Adw.ActionRow(title=_("Archivo de cookies"))
+        self.archivo.add_suffix(W.boton(_("Elegir…"), lambda: self.app.elegir_cookies()))
+        archivo = W.grupo(filas=[self.archivo])
+        self.caja.append(archivo)
+        self.app.solo_si("cookies", "navegador", navegador)
+        self.app.solo_si("cookies", "archivo", archivo)
+        self.caja.append(W.grupo(
+            _("Usuario y contraseña"), _("Solo se envían con los enlaces de esa web. "
+                                         "La contraseña se olvida al cerrar Perseida."),
+            [W.fila_texto(self.aj, "cuenta_web", _("Web, por ejemplo: ejemplo.com")),
+             W.fila_texto(self.aj, "cuenta_usuario", _("Usuario")),
+             W.fila_texto(self.aj, "cuenta_clave", _("Contraseña"), secreta=True),
+             W.fila_texto(self.aj, "cuenta_codigo", _("Código de verificación, si lo pide"))]))
+        self.caja.append(W.grupo(
+            _("Vídeo con contraseña"), _("Vale solo para el enlace actual."),
+            [W.fila_texto(self.aj, "clave_video", _("Contraseña del vídeo"), secreta=True)]))
+        self.aj.al_cambiar(lambda k: self._pintar() if k.startswith("cookies") else None)
+        self._pintar()
+
+    def _pintar(self):
+        self.archivo.set_subtitle(GLib.markup_escape_text(self.aj["cookies_archivo"] or _("Ninguno")))
+        self.aviso_llavero.set_visible(self.aj["cookies"] == "navegador" and self.aj["cookies_navegador"] != "firefox")
+
+
+class Red(Pagina):
+    clave, icono = "red", "network-wired-symbolic"
+    titulo, descripcion = _("Red"), _("Conexión, velocidad y reintentos. Lo que dejes vacío lo decide yt-dlp.")
+
+    def crear(self):
+        self.caja.append(W.grupo(
+            _("Conexión"), _("Si el proxy lleva contraseña, se olvida al cerrar Perseida."),
+            [W.fila_texto(self.aj, "proxy", _("Proxy, por ejemplo: socks5://127.0.0.1:9050")),
+             W.fila_segmentos(self.aj, "ip", _("Tipo de dirección"), [("", _("Cualquiera")), ("4", "IPv4"), ("6", "IPv6")]),
+             W.fila_texto(self.aj, "direccion_origen", _("Dirección IP de este equipo que se usa")),
+             W.fila_texto(self.aj, "tiempo_maximo", _("Tiempo máximo de espera, en segundos"))]))
+        self.caja.append(W.grupo(_("Velocidad"), filas=[
+            W.fila_texto(self.aj, "limite", _("Velocidad máxima por segundo: 500K o 4,2M")),
+            W.fila_texto(self.aj, "fragmentos", _("Fragmentos a la vez, de 1 a 99"))]))
+        self.caja.append(W.grupo(_("Reintentos"), _("Un número o «infinite», sin límite."), [
+            W.fila_texto(self.aj, "reintentos", _("Veces que se reintenta un archivo")),
+            W.fila_texto(self.aj, "reintentos_fragmento", _("Veces que se reintenta un fragmento")),
+            W.fila_texto(self.aj, "espera_reintentos", _("Segundos entre un intento y otro"))]))
+        self.caja.append(W.grupo(_("Pausas"), _("En segundos. Ayudan si la web protesta por demasiadas peticiones."), [
+            W.fila_texto(self.aj, "pausa", _("Antes de cada descarga de una lista")),
+            W.fila_texto(self.aj, "pausa_maxima", _("Pausa máxima, para que varíe entre las dos")),
+            W.fila_texto(self.aj, "pausa_peticiones", _("Entre peticiones al analizar"))]))
+
+
 class Adicionales(Pagina):
     clave, icono = "opciones", "utilities-terminal-symbolic"
     titulo, descripcion = _("Opciones adicionales"), _("Cualquier otra opción de yt-dlp, escrita a mano.")
@@ -420,19 +489,29 @@ class Adicionales(Pagina):
         self.texto.add_suffix(W.boton(_("Vaciar"), lambda: self.texto.set_text("")))
         self.caja.append(W.grupo(_("Opciones de yt-dlp"),
                                  _("Para lo que todavía no tiene su propio botón. Se añaden a todo lo demás."), [self.texto]))
+        self.web = W.fila_texto(self.aj, "adicionales_web", _("¿De qué web son la contraseña o las cabeceras?"))
+        self.grupo_web = W.grupo(descripcion=_(
+            "Solo se enviarán con los enlaces de esa web, y no se guardan al cerrar. Si la web lleva a otra, "
+            "las cabeceras van también a esa otra: es más seguro usar cookies, en la página «Cuentas»."), filas=[self.web])
+        self.caja.append(self.grupo_web)
+        self.aj.al_cambiar(lambda k: self._ver_web() if k == "adicionales" else None)
+        self._ver_web()
         self.orden = Gtk.Label(xalign=0, wrap=True, selectable=True, css_classes=["orden", "card"])
         self.orden.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        g = W.grupo(_("Orden que se va a ejecutar"), _("Cambia sola según lo que elijas en las demás páginas."), [self.orden])
+        g = W.grupo(_("Orden equivalente en la terminal"), _("Cambia sola según lo que elijas en las demás páginas. Las contraseñas salen tapadas."), [self.orden])
         self.copiar = W.boton(_("Copiar"), self._copiar)
         g.set_header_suffix(self.copiar)
         self.caja.append(g)
 
-    def pintar(self, orden):
-        """orden: el texto, o None si las opciones escritas a mano tienen comillas sin cerrar."""
+    def _ver_web(self):
+        self.grupo_web.set_visible(opciones.lleva_credenciales(self.aj))
+
+    def pintar(self, orden, fallo):
+        """orden: el texto, o None si hay algo mal en los ajustes; fallo dice qué."""
         self.copiar.set_sensitive(orden is not None)
         if orden is None:
             self.texto.add_css_class("error")
-            self.orden.set_label(_("Hay unas comillas sin cerrar en las opciones adicionales."))
+            self.orden.set_label(fallo)
         else:
             self.texto.remove_css_class("error")
             self.orden.set_label(orden)
@@ -491,6 +570,6 @@ class YtDlp(Pagina):
 
 PAGINAS = [
     (_("Descargar"), (Inicio, Descargas)),
-    (_("Ajustes de descarga"), (Formato, Subtitulos, Listas, Archivos, Adicionales)),
+    (_("Ajustes de descarga"), (Formato, Subtitulos, Listas, Archivos, Cuentas, Red, Adicionales)),
     (_("Sistema"), (YtDlp,)),
 ]

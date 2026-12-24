@@ -19,9 +19,6 @@ msgstr "Canceled before starting"
 msgid "Cancelando"
 msgstr "Canceling"
 
-msgid "No se ha podido abrir yt-dlp"
-msgstr "Could not start yt-dlp"
-
 msgid "Bajando el audio"
 msgstr "Downloading audio"
 
@@ -586,15 +583,6 @@ msgstr "yt-dlp options"
 msgid "Para lo que todavía no tiene su propio botón. Se añaden a todo lo demás."
 msgstr "For anything that has no button yet. They are added to everything else."
 
-msgid "Orden que se va a ejecutar"
-msgstr "Command that will run"
-
-msgid "Cambia sola según lo que elijas en las demás páginas."
-msgstr "It changes with what you choose on the other pages."
-
-msgid "Hay unas comillas sin cerrar en las opciones adicionales."
-msgstr "There is an unclosed quote in the additional options."
-
 msgid "Orden copiada."
 msgstr "Command copied."
 
@@ -660,3 +648,213 @@ msgstr "Download settings"
 
 msgid "Sistema"
 msgstr "System"
+
+msgid "No se ha podido empezar la descarga"
+msgstr "The download could not be started"
+
+msgid "No se ha podido mover el archivo desde {carpeta}"
+msgstr "The file could not be moved from {carpeta}"
+
+msgid "Velocidad máxima"
+msgstr "Maximum speed"
+
+msgid "Fragmentos a la vez"
+msgstr "Fragments at once"
+
+msgid "Reintentos"
+msgstr "Retries"
+
+msgid "Reintentos de cada fragmento"
+msgstr "Retries for each fragment"
+
+msgid "Espera entre reintentos"
+msgstr "Wait between retries"
+
+msgid "Pausa entre descargas"
+msgstr "Pause between downloads"
+
+msgid "Pausa máxima"
+msgstr "Maximum pause"
+
+msgid "Pausa entre peticiones"
+msgstr "Pause between requests"
+
+msgid "En «Opciones adicionales» no se puede usar «--» suelto."
+msgstr "“Additional options” cannot contain a standalone “--”."
+
+msgid "Indica de qué web son la contraseña o las cabeceras escritas en «Opciones adicionales»."
+msgstr "Say which site the password or headers typed in “Additional options” are for."
+
+msgid "Elige el archivo de cookies en la página «Cuentas»."
+msgstr "Choose the cookies file on the “Accounts” page."
+
+msgid "Revisa «{campo}» en la página «Red»."
+msgstr "Check “{campo}” on the “Network” page."
+
+msgid "Tiempo máximo de espera"
+msgstr "Timeout"
+
+msgid "No se han podido leer las cookies. Revisa la página «Cuentas»"
+msgstr "The cookies could not be read. Check the “Accounts” page"
+
+msgid "El proxy no responde o pide usuario y contraseña"
+msgstr "The proxy does not respond, or asks for a username and password"
+
+msgid "Cuentas"
+msgstr "Accounts"
+
+msgid "Para los vídeos que piden iniciar sesión."
+msgstr "For videos that require signing in."
+
+msgid "Red"
+msgstr "Network"
+
+msgid "Conexión, velocidad y reintentos. Lo que dejes vacío lo decide yt-dlp."
+msgstr "Connection, speed and retries. yt-dlp decides whatever you leave empty."
+
+msgid "Los navegadores que no son Firefox guardan las cookies cifradas y pueden no leerse, sobre todo desde el Flatpak."
+msgstr "Browsers other than Firefox store their cookies encrypted and may not be readable, especially from the Flatpak."
+
+msgid "¿De qué web son la contraseña o las cabeceras?"
+msgstr "Which site are the password or headers for?"
+
+msgid "Orden equivalente en la terminal"
+msgstr "Equivalent terminal command"
+
+msgid "Cambia sola según lo que elijas en las demás páginas. Las contraseñas salen tapadas."
+msgstr "It changes as you choose things on the other pages. Passwords are masked."
+
+msgid "Cookies"
+msgstr "Cookies"
+
+msgid "Es lo que hay que usar con YouTube, que no admite usuario y contraseña. Cada web recibe solo las suyas."
+msgstr "This is what YouTube needs, as it does not accept a username and password. Each site only gets its own."
+
+msgid "Archivo de cookies"
+msgstr "Cookies file"
+
+msgid "Elegir…"
+msgstr "Choose…"
+
+msgid "Usuario y contraseña"
+msgstr "Username and password"
+
+msgid "Solo se envían con los enlaces de esa web. La contraseña se olvida al cerrar Perseida."
+msgstr "Only sent with links to that site. The password is forgotten when Perseida closes."
+
+msgid "Vídeo con contraseña"
+msgstr "Password-protected video"
+
+msgid "Vale solo para el enlace actual."
+msgstr "Applies only to the current link."
+
+msgid "Conexión"
+msgstr "Connection"
+
+msgid "Si el proxy lleva contraseña, se olvida al cerrar Perseida."
+msgstr "If the proxy has a password, it is forgotten when Perseida closes."
+
+msgid "Velocidad"
+msgstr "Speed"
+
+msgid "Un número o «infinite», sin límite."
+msgstr "A number, or “infinite” for no limit."
+
+msgid "Pausas"
+msgstr "Pauses"
+
+msgid "En segundos. Ayudan si la web protesta por demasiadas peticiones."
+msgstr "In seconds. They help if the site complains about too many requests."
+
+msgid "Solo se enviarán con los enlaces de esa web, y no se guardan al cerrar. Si la web lleva a otra, las cabeceras van también a esa otra: es más seguro usar cookies, en la página «Cuentas»."
+msgstr "They are only sent with links to that site, and are not saved on closing. If the site leads to another one, the headers go there too: cookies, on the “Accounts” page, are safer."
+
+msgid "Ninguno"
+msgstr "None"
+
+msgid "De dónde se toman"
+msgstr "Where they come from"
+
+msgid "Navegador"
+msgstr "Browser"
+
+msgid "Tiene que tener la sesión iniciada en la web"
+msgstr "You must be signed in to the site there"
+
+msgid "Perfil o carpeta. Vacío, el último usado"
+msgstr "Profile or folder. Empty: the last one used"
+
+msgid "Web, por ejemplo: ejemplo.com"
+msgstr "Site, for example: example.com"
+
+msgid "Usuario"
+msgstr "Username"
+
+msgid "Contraseña"
+msgstr "Password"
+
+msgid "Código de verificación, si lo pide"
+msgstr "Verification code, if asked for"
+
+msgid "Contraseña del vídeo"
+msgstr "Video password"
+
+msgid "Proxy, por ejemplo: socks5://127.0.0.1:9050"
+msgstr "Proxy, for example: socks5://127.0.0.1:9050"
+
+msgid "Tipo de dirección"
+msgstr "Address type"
+
+msgid "Dirección IP de este equipo que se usa"
+msgstr "IP address of this computer to use"
+
+msgid "Tiempo máximo de espera, en segundos"
+msgstr "Timeout, in seconds"
+
+msgid "Veces que se reintenta un archivo"
+msgstr "Times a file is retried"
+
+msgid "Veces que se reintenta un fragmento"
+msgstr "Times a fragment is retried"
+
+msgid "Segundos entre un intento y otro"
+msgstr "Seconds between attempts"
+
+msgid "Antes de cada descarga de una lista"
+msgstr "Before each download in a playlist"
+
+msgid "Pausa máxima, para que varíe entre las dos"
+msgstr "Maximum pause, to vary between the two"
+
+msgid "Entre peticiones al analizar"
+msgstr "Between requests while analyzing"
+
+msgid "Velocidad máxima por segundo: 500K o 4,2M"
+msgstr "Maximum speed per second: 500K or 4.2M"
+
+msgid "Fragmentos a la vez, de 1 a 99"
+msgstr "Fragments at once, from 1 to 99"
+
+msgid "No usar"
+msgstr "Do not use"
+
+msgid "Archivo"
+msgstr "File"
+
+msgid "Cualquiera"
+msgstr "Any"
+
+msgid "Conectar sin proxy"
+msgstr "Connect without the proxy"
+
+msgid "¿Conectar sin el proxy?"
+msgstr "Connect without the proxy?"
+
+msgid "Las versiones de yt-dlp se buscan y se bajan sin pasar por un proxy SOCKS. pypi.org y GitHub verán tu dirección de internet."
+msgstr "yt-dlp versions are looked up and downloaded without going through a SOCKS proxy. pypi.org and GitHub will see your internet address."
+
+msgid "No se ha podido empezar el análisis"
+msgstr "The analysis could not be started"
+
+msgid "Falta la contraseña de {web} en la página «Cuentas». Se analiza sin ella."
+msgstr "The password for {web} is missing on the “Accounts” page. Analyzing without it."

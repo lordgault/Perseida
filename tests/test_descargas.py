@@ -72,7 +72,7 @@ class Descargas(unittest.TestCase):
         for k, v in cambios.items():
             aj[k] = v
         d = C.Descarga(ruta, f"{self.url}/{ruta}",
-                       opciones.argumentos(aj, self.d / "vídeos", self.d / "ya.txt") + motor.SEGUIMIENTO, "")
+                       opciones.argumentos(aj, self.d / "vídeos", self.d / "ya.txt"), "")
         self.cola.anadir(d)
         return d
 
@@ -126,7 +126,7 @@ class Descargas(unittest.TestCase):
         self.cola.cancelar(d)
         self.esperar(lambda: d.estado == C.CANCELADA)
         self.esperar(lambda: otra.estado == C.TERMINADA)
-        self.assertTrue(list((self.d / "vídeos").glob("lento*.part")))
+        self.assertTrue(list((self.d / "vídeos").rglob("lento*.part")))
         self.cola.reintentar(d)
         self.esperar(lambda: d.estado not in C.ACTIVAS)
         self.assertEqual(d.estado, C.TERMINADA)
