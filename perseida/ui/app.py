@@ -168,10 +168,11 @@ class App(Adw.Application):
         self.avisos.add_toast(Adw.Toast(title=GLib.markup_escape_text(texto), timeout=4))
 
     def solo_si(self, clave, valor, widget, ocultar=True):
-        """Muestra (o activa) el widget solo cuando el ajuste tiene ese valor."""
+        """Muestra (o activa) el widget solo cuando el ajuste tiene ese valor, o uno de esos."""
+        valores = valor if isinstance(valor, tuple) else (valor,)
         poner = widget.set_visible if ocultar else widget.set_sensitive
-        poner(self.ajustes[clave] == valor)
-        self.ajustes.al_cambiar(lambda k: poner(self.ajustes[clave] == valor) if k == clave else None)
+        poner(self.ajustes[clave] in valores)
+        self.ajustes.al_cambiar(lambda k: poner(self.ajustes[clave] in valores) if k == clave else None)
 
     # ----- tamaño de la ventana -----
     @property
@@ -231,6 +232,9 @@ class App(Adw.Application):
         return True
 
     # ----- analizar -----
+    # Ajustes que solo valen para el enlace actual.
+    DEL_ENLACE = ("elementos_lista", "clave_video", "cortes", "cortes_capitulos", "cortes_tramos")
+
     def cambiar_enlace(self, enlace):
         if enlace != self.enlace:
             self.enlace = enlace
@@ -244,16 +248,18 @@ class App(Adw.Application):
         self.analisis = self.miniatura = self.info = None
         self.lista = []
         self.formato = None
-        self.ajustes["elementos_lista"] = self.ajustes["clave_video"] = ""
+        for clave in self.DEL_ENLACE:
+            self.ajustes[clave] = config.INICIALES[clave]
         self.paginas["inicio"].ver(None)
         self.paginas["formato"].ver_formatos([])
         self.paginas["listas"].ver_lista("", [])
+        self.paginas["cortes"].ver_capitulos([])
 
     def analizar(self):
         if not self.enlace or self.analisis:
             return
         # Los pudo escribir antes de analizar.
-        escritos = {k: self.ajustes[k] for k in ("elementos_lista", "clave_video")}
+        escritos = {k: self.ajustes[k] for k in self.DEL_ENLACE}
         self.olvidar_analisis()
         for clave, valor in escritos.items():
             self.ajustes[clave] = valor
@@ -290,6 +296,7 @@ class App(Adw.Application):
                 self.ajustes["elementos_lista"] = elementos
         else:
             self.paginas["formato"].ver_formatos(motor.formatos(info))
+            self.paginas["cortes"].ver_capitulos(info["chapters"])
         inicio.ver_info(info)
         self._mostrar_eleccion()
         self._pedir_miniatura(info)
@@ -331,6 +338,12 @@ class App(Adw.Application):
         else:
             limite = _("hasta {n}p").format(n=aj["resolucion"]) if aj["resolucion"] else _("la mejor calidad")
             partes = [_("Vídeo {tipo}").format(tipo=aj["contenedor"].upper()), exacto or limite]
+        try:
+            n = len(opciones.tramos(aj, self.info))
+        except opciones.Fallo:
+            n = 0               # lo dirá al descargar
+        if n:
+            partes.append(_("un tramo") if n == 1 else _("{n} tramos").format(n=n))
         return ", ".join(p for p in partes if p)
 
     def _mostrar_eleccion(self):
@@ -350,7 +363,7 @@ class App(Adw.Application):
         if not self.info:
             return
         try:
-            argumentos = opciones.argumentos(self.ajustes, self.carpeta(), self._registro(), self.formato)
+            argumentos = opciones.argumentos(self.ajustes, self.carpeta(), self._registro(), self.formato, self.info)
             credenciales = opciones.credenciales(self.ajustes, self.enlace)
         except opciones.Fallo as e:
             self.avisar(str(e))
@@ -580,7 +593,7 @@ class App(Adw.Application):
         self.boton_carpeta.get_child().set_label(self.carpeta().name or "/")
         try:
             orden = opciones.orden_legible(self.ajustes, self.carpeta(),
-                                           self._registro(), self.enlace, self.formato)
+                                           self._registro(), self.enlace, self.formato, self.info)
             fallo = ""
         except opciones.Fallo as e:
             orden, fallo = None, str(e)
@@ -614,5 +627,6 @@ class App(Adw.Application):
         Adw.AboutDialog(
             application_name="Perseida", application_icon=APP_ID, developer_name="Patrick",
             version=VERSION, license_type=Gtk.License.GPL_3_0,
-            comments=_("Interfaz gráfica para yt-dlp.\n\nDescarga solo contenido que tengas derecho a guardar."),
+            comments=_("Interfaz gráfica para yt-dlp.\n\nDescarga solo contenido que tengas derecho a guardar.\n\n"
+                       "Los fragmentos de patrocinios salen de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."),
         ).present(self.win)

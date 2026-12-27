@@ -13,6 +13,7 @@ from pathlib import Path
 NOMBRE = re.compile(r"\.perseida-[0-9a-f]{16}")
 # Dentro, una carpeta por vídeo: en una lista, dos con el mismo título no se mezclan.
 SUBCARPETA = ".v-%(extractor_key).30B-%(id).60B/"
+CAPITULO = re.compile(r" - \d{3,} ")       # ver opciones.CAPITULO
 A_MEDIAS = re.compile(r"\.(part|ytdl|temp|tmp)$|\.part-Frag\d+(\.part)?$|\.temp\.[^.]+$")
 
 
@@ -87,7 +88,8 @@ def entregar(texto, carpeta, destino):
     if not _dentro(archivo, carpeta):
         return None
     base = archivo.stem
-    grupo = [archivo] + sorted(a for a in archivo.parent.iterdir() if a != archivo and a.name.startswith(base + ".")
+    grupo = [archivo] + sorted(a for a in archivo.parent.iterdir() if a != archivo and a.name.startswith(base)
+                               and (a.name[len(base)] == "." or CAPITULO.match(a.name[len(base):]))
                                and _dentro(a, carpeta) and not A_MEDIAS.search(a.name))
     partes = [p for p in archivo.parent.relative_to(carpeta).parts if not p.startswith(".v-")]
     final = _mover(grupo, base, destino.joinpath(*partes))[0]

@@ -14,7 +14,9 @@ Descarga solo contenido que tengas derecho a guardar.
 
 ## Qué hace
 
-- Descarga vídeo en MP4 o MKV, con la resolución que elijas, o solo el audio en MP3, AAC o el formato original.
+- Descarga vídeo en MP4, MKV, WebM o MOV, con la resolución que elijas, o solo el audio en MP3, AAC, M4A, Opus, FLAC, WAV o el formato original.
+- Baja solo los capítulos o los tramos que quieras, o guarda cada capítulo por separado.
+- Quita o marca los patrocinios y otros fragmentos de los vídeos de YouTube con [SponsorBlock](https://sponsor.ajay.app). De inicio está apagado.
 - Descarga listas enteras o los vídeos que marques, y recuerda los que ya tienes.
 - Guarda subtítulos, carátula, capítulos y datos del vídeo.
 - Pone las descargas en cola. Si cancelas una, al reintentarla sigue por donde iba.
@@ -69,11 +71,10 @@ Además de conectarse a las webs de las que descargas, Perseida consulta en pypi
 
 ## Hoja de ruta
 
-La 0.2 tiene controles para lo de uso diario, las cuentas y la red. Las demás opciones de yt-dlp ya se pueden usar escritas a mano en «Opciones adicionales», y las próximas versiones les irán poniendo controles propios. El plan no tiene fechas y puede cambiar.
+La 0.3 tiene controles para lo de uso diario, las cuentas, la red, los cortes y la conversión. Las demás opciones de yt-dlp ya se pueden usar escritas a mano en «Opciones adicionales», y las próximas versiones les irán poniendo controles propios. El plan no tiene fechas y puede cambiar.
 
 | Versión | Qué añade |
 |---|---|
-| 0.3 | SponsorBlock, para saltar o marcar los patrocinios. Cortar por capítulos o por tiempo, y convertir archivos. |
 | 0.4 | Filtros por fecha, tamaño o texto. Directos, restricciones por país y opciones propias de cada web. |
 | 1.0 | Repaso de todas las opciones de yt-dlp, una por una, para que no falte ninguna. |
 
@@ -139,6 +140,8 @@ Los paquetes añaden:
 
 GPL-3.0 o posterior. Autor: Patrick. El código, la traducción y el icono los ha escrito Claude (IA). La AppImage y el Flatpak llevan ffmpeg, también GPL-3.0 o posterior; su código fuente se indica en las notas de cada versión.
 
+Los fragmentos de patrocinios son datos de [SponsorBlock](https://sponsor.ajay.app), con licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
 ---
 
 ## English
@@ -151,7 +154,9 @@ Only download content you have the right to keep.
 
 ### What it does
 
-- Downloads video in MP4 or MKV at the resolution you choose, or audio only in MP3, AAC or the original format.
+- Downloads video in MP4, MKV, WebM or MOV at the resolution you choose, or audio only in MP3, AAC, M4A, Opus, FLAC, WAV or the original format.
+- Downloads only the chapters or sections you want, or saves each chapter separately.
+- Removes or marks sponsors and other segments in YouTube videos with [SponsorBlock](https://sponsor.ajay.app). It is off by default.
 - Downloads whole playlists or the videos you select, and remembers the ones you already have.
 - Saves subtitles, cover art, chapters and video details.
 - Queues downloads. If you cancel one, retrying it picks up where it left off.
@@ -185,14 +190,15 @@ Besides the sites you download from, Perseida asks pypi.org whether there is a n
 
 ### Roadmap
 
-Version 0.2 has controls for everyday use, accounts and the network. All other yt-dlp options can already be typed by hand under “Additional options”, and coming versions will give them their own controls. The plan has no dates and may change.
+Version 0.3 has controls for everyday use, accounts, the network, cuts and conversion. All other yt-dlp options can already be typed by hand under “Additional options”, and coming versions will give them their own controls. The plan has no dates and may change.
 
 | Version | What it adds |
 |---|---|
-| 0.3 | SponsorBlock, to skip or mark sponsored segments. Cutting by chapters or time, and file conversion. |
 | 0.4 | Filters by date, size or text. Live streams, country restrictions and site-specific options. |
 | 1.0 | A review of every yt-dlp option, one by one, so that none is missing. |
 
 ### License
 
 GPL-3.0 or later. The AppImage and the Flatpak include ffmpeg, also GPL-3.0 or later; the notes of each release say where its source code is.
+
+Sponsor segments are data from [SponsorBlock](https://sponsor.ajay.app), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).

@@ -23,16 +23,23 @@ def carpeta_cache():
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / NOMBRE
 
 
+# Tipos de fragmento de SponsorBlock. Los dos últimos no se pueden quitar del vídeo.
+SB_CORTABLES = ("sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "hook", "filler", "music_offtopic")
+SB_SOLO_MARCAR = ("poi_highlight", "chapter")
+
 # Valor inicial de cada ajuste. Los textos con pocas opciones llevan las válidas en OPCIONES.
 INICIALES = {
     "tipo": "video",
     "resolucion": "1080",       # "" es la mejor disponible
     "contenedor": "mp4",
+    "recodificar": False,       # si el vídeo no cabe en ese tipo de archivo, convertirlo
     "audio": "mp3",
+    "calidad_audio": "",        # vacía, la que use yt-dlp
     "subtitulos": False,
     "idiomas_subtitulos": _("es,en"),
     "subtitulos_automaticos": False,
     "subtitulos_dentro": "si",
+    "subtitulos_formato": "",   # vacío, el que dé la web
     "lista": "no",
     "elementos_lista": "",
     "no_repetir": True,
@@ -40,8 +47,20 @@ INICIALES = {
     "carpeta_audio": "",        # la de los audios; vacía, la carpeta Música
     "nombre": "id",
     "miniatura": True,
+    "miniatura_aparte": False,
+    "miniatura_formato": "jpg",
     "datos": True,
     "capitulos": True,
+    "cortes": "entero",         # qué parte se baja del enlace actual
+    "cortes_capitulos": "",     # posiciones, como «1:3,5»
+    "cortes_tramos": "",        # «1:20-3:45, 10:00-»
+    "partir_capitulos": False,
+    "quitar_capitulos": "",     # textos separados por comas
+    "corte_exacto": False,
+    "sponsorblock": False,
+    **{"sb_" + c: "no" for c in SB_CORTABLES + SB_SOLO_MARCAR},
+    "sb_sponsor": "quitar",
+    "sb_servidor": "",          # vacío, el oficial
     "adicionales": "",
     "adicionales_web": "",      # de qué web son las credenciales escritas en «adicionales»
     "cookies": "no",
@@ -71,7 +90,7 @@ INICIALES = {
 }
 
 # Valen solo mientras la aplicación está abierta: no se guardan.
-PASAJEROS = ("elementos_lista", "cuenta_clave", "cuenta_codigo", "clave_video")
+PASAJEROS = ("elementos_lista", "cortes", "cortes_capitulos", "cortes_tramos", "cuenta_clave", "cuenta_codigo", "clave_video")
 
 # Lo que se quita de un ajuste antes de escribirlo en el disco: {clave: función}. Lo llena opciones.py.
 FILTROS = {}
@@ -79,9 +98,15 @@ FILTROS = {}
 OPCIONES = {
     "tipo": ("video", "audio"),
     "resolucion": ("", "2160", "1440", "1080", "720", "480"),
-    "contenedor": ("mp4", "mkv"),
-    "audio": ("mp3", "aac", "best"),
+    "contenedor": ("mp4", "mkv", "webm", "mov"),
+    "audio": ("mp3", "aac", "m4a", "opus", "flac", "wav", "best"),
+    "calidad_audio": ("", "0", "320K", "256K", "192K", "128K"),
     "subtitulos_dentro": ("si", "no"),
+    "subtitulos_formato": ("", "srt", "vtt", "ass", "lrc"),
+    "miniatura_formato": ("jpg", "png", "webp"),
+    "cortes": ("entero", "capitulos", "tramos"),
+    **{"sb_" + c: ("no", "marcar", "quitar") for c in SB_CORTABLES},
+    **{"sb_" + c: ("no", "marcar") for c in SB_SOLO_MARCAR},
     "lista": ("no", "si"),
     "cookies": ("no", "navegador", "archivo"),
     "cookies_navegador": ("firefox", "chrome", "chromium", "brave", "edge", "opera", "vivaldi"),

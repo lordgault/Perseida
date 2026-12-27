@@ -75,13 +75,51 @@ class Opciones(unittest.TestCase):
 
     @unittest.skipIf(yt_dlp is None, "yt-dlp no está instalado")
     def test_yt_dlp_acepta_todas_las_combinaciones(self):
-        claves = [k for k in config.OPCIONES if not k.startswith("cookies")]
-        for valores in itertools.product(*(config.OPCIONES[k] for k in claves)):
+        valores = [(k, v) for k, vs in config.OPCIONES.items() if not k.startswith("cookies") for v in vs]
+        marcas = [k for k, v in config.INICIALES.items() if type(v) is bool]
+        info = {"duration": 60, "chapters": [{"title": "a", "start_time": 0, "end_time": 30}]}
+        for (k1, v1), (k2, v2) in itertools.combinations(valores, 2):      # cada valor con cada otro
+            if k1 == k2 or (k1.startswith("sb_") and k2.startswith("sb_")):
+                continue
             for marcado in (True, False):
-                aj = ajustes(**dict(zip(claves, valores)), elementos_lista="1:5, 8" if marcado else "",
-                             **{k: marcado for k, v in config.INICIALES.items() if type(v) is bool})
-                r = yt_dlp.parse_options(args(aj) + ["--", "https://ejemplo.org/v"])
+                aj = ajustes(**{**{k: marcado for k in marcas}, "elementos_lista": "1:5, 8" if marcado else "",
+                                "quitar_capitulos": "a*(b, c" if marcado else "", "cortes_capitulos": "1",
+                                "cortes_tramos": "1-2", k1: v1, k2: v2})
+                r = yt_dlp.parse_options(opciones.argumentos(aj, "/tmp/mis vídeos", "/tmp/d.txt", None, info)
+                                         + ["--", "https://ejemplo.org/v"])
                 self.assertEqual(r.urls, ["https://ejemplo.org/v"])
+
+    def test_tramos(self):
+        leer = opciones.leer_tramos
+        self.assertEqual(leer("1:20-3:45, 10:00-; -5"), [(80, 225), (600, None), (0, 5)])
+        self.assertEqual(leer("1:02:03–1:02:04.5"), [(3723, 3724.5)])
+        self.assertEqual(leer("5-90", 60), [(5, None)])
+        self.assertEqual(leer("5-9, 5.2-9.3"), [(5, 9)])        # tendrían el mismo nombre
+        for malo in ("", "5", "-", "9-5", "a-b", "5-6-7", "1:2:3:4-", "*5-9"):
+            with self.assertRaises(opciones.Fallo, msg=malo):
+                leer(malo)
+        with self.assertRaises(opciones.Fallo):
+            leer("70-80", 60)
+
+    def test_cuando_no_se_puede_cortar(self):
+        base = dict(cortes="tramos", cortes_tramos="5-9")
+        for valido in ({}, {"proxy": "127.0.0.1:8080"}, {"proxy": "http://h:1"}):
+            self.assertIn("--download-sections", args(ajustes(**base, **valido)))
+        for malo in ({"proxy": "socks5://h:1"}, {"proxy": "https://h:1"}, {"direccion_origen": "10.0.0.2"},
+                     {"adicionales": "--proxy socks5h://h:1"}, {"cortes": "capitulos"}):
+            with self.assertRaises(opciones.Fallo, msg=malo):
+                args(ajustes(**{**base, **malo}))
+        with self.assertRaises(opciones.Fallo):
+            opciones.argumentos(ajustes(**base), "/tmp", "/tmp/d", None, {"entries": []})
+
+    def test_sponsorblock(self):
+        a = args(ajustes(sponsorblock=True, sb_intro="marcar", sb_servidor="https://otro.org"))
+        for opcion, valor in (("--sponsorblock-remove", "sponsor"), ("--sponsorblock-mark", "intro"),
+                              ("--sponsorblock-api", "https://otro.org")):
+            self.assertEqual(a[a.index(opcion) + 1], valor)
+        self.assertNotIn("--sponsorblock-remove", args(ajustes()))
+        with self.assertRaises(opciones.Fallo):
+            args(ajustes(sponsorblock=True, sb_servidor="--exec"))
 
 
 class Guardado(unittest.TestCase):

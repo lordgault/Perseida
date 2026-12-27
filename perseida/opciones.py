@@ -18,6 +18,20 @@ PLANTILLAS = {
     "fecha": "%(upload_date)s - %(title).160B.%(ext)s",
     "id": "%(title).150B [%(id).30B].%(ext)s",
 }
+EXTENSION = ".%(ext)s"
+# Lo que se añade al nombre de un tramo, para que dos del mismo vídeo no se llamen igual: « 00.01.20-00.03.45».
+TRAMO = " %(section_start>%H.%M.%S)s-%(section_end>%H.%M.%S|)s"
+# Y al de cada capítulo, cuando se guardan además por separado: « - 001 Introducción».
+CAPITULO = " - %(section_number)03d %(section_title).50B"
+
+
+def con_sufijo(plantilla, sufijo):
+    return plantilla.removesuffix(EXTENSION) + sufijo + EXTENSION
+
+
+# Todas las que puede poner la aplicación.
+PROPIAS = {con_sufijo(p, s) for p in PLANTILLAS.values() for s in ("", TRAMO)} | {
+    "chapter:" + con_sufijo(p, CAPITULO) for p in PLANTILLAS.values()}
 
 
 class Fallo(ValueError):
@@ -316,24 +330,142 @@ def proxy(aj):
     return vistos[-1]
 
 
-def grupos(aj, carpeta, registro, formato=None):
+# ----- cortes -----
+def _segundos(texto):
+    """«1:02:03», «1:20» u «80.5» en segundos; None si no es un tiempo."""
+    if not re.fullmatch(r"(\d{1,3}:){0,2}\d+(\.\d+)?", texto, re.ASCII):
+        return None
+    total = 0
+    for parte in texto.split(":"):
+        total = total * 60 + float(parte)
+    return total
+
+
+def leer_tramos(texto, duracion=None):
+    """[(inicio, fin)…] de «1:20-3:45, 10:00-». Sin fin, None: hasta el final. Lanza Fallo si algo no vale."""
+    tramos = []
+    for trozo in re.split("[;,]", texto):
+        trozo = trozo.strip()
+        if not trozo:
+            continue
+        inicio, guion, fin = (p.strip() for p in trozo.replace("–", "-").partition("-"))
+        a = _segundos(inicio) if inicio else 0
+        b = _segundos(fin) if fin else None
+        if not guion or a is None or (fin and b is None) or not (inicio or fin) or (b is not None and b <= a):
+            raise Fallo(_("No se entiende el tramo «{tramo}». Escríbelo así: 1:20-3:45").format(tramo=trozo))
+        if duracion and a >= duracion:
+            raise Fallo(_("El tramo «{tramo}» empieza después del final del vídeo.").format(tramo=trozo))
+        if duracion and b is not None and b >= duracion:
+            b = None
+        tramos.append((a, b))
+    if not tramos:
+        raise Fallo(_("Escribe al menos un tramo en la página «Cortes»."))
+    return _sin_repetir(tramos)
+
+
+def _sin_repetir(tramos):
+    """Sin los que darían el mismo nombre de archivo, que no lleva las décimas."""
+    vistos = {}
+    for a, b in tramos:
+        vistos.setdefault((int(a), b if b is None else int(b)), (a, b))
+    return list(vistos.values())
+
+
+def tramos(aj, video=None):
+    """Los que hay que bajar, o [] si es el vídeo entero. video: lo que respondió el análisis, si se ha hecho."""
+    if aj["cortes"] == "entero":
+        return []
+    if video and "entries" in video:
+        raise Fallo(_("Los capítulos y los tramos sueltos son para un solo vídeo, no para una lista."))
+    # Los tramos los baja ffmpeg, que solo sabe usar un proxy HTTP y no elige la dirección de origen.
+    este = proxy(aj)
+    if aj["direccion_origen"].strip() or ("://" in este and not este.lower().startswith("http://")):
+        raise Fallo(_("Los capítulos y los tramos sueltos solo se pueden bajar sin proxy o con uno HTTP, "
+                      "y sin dirección IP propia en la página «Red»."))
+    if aj["cortes"] == "tramos":
+        return leer_tramos(aj["cortes_tramos"], (video or {}).get("duration"))
+    capitulos = (video or {}).get("chapters") or []
+    elegidos = indices(aj["cortes_capitulos"], len(capitulos)) if aj["cortes_capitulos"] else None
+    if not elegidos:
+        raise Fallo(_("Marca al menos un capítulo en la página «Cortes»."))
+    return _sin_repetir([(c["start_time"], c["end_time"]) for i, c in enumerate(capitulos, 1) if i in elegidos])
+
+
+def _cortes(aj, trozos):
+    """Las opciones de las páginas «Cortes» y «SponsorBlock»."""
+    exacto = ["--force-keyframes-at-cuts"] if aj["corte_exacto"] else []
+    if trozos:
+        # Los tiempos de SponsorBlock y de los capítulos son los del vídeo entero: aquí cortarían por otro sitio.
+        salida = [a for ini, fin in trozos
+                  for a in ("--download-sections", f"*{ini:.3f}-" + ("inf" if fin is None else f"{fin:.3f}"))]
+        return [salida + exacto]
+    g = []
+    textos = [t.strip() for t in aj["quitar_capitulos"].split(",") if t.strip()]
+    if textos:
+        g.append([a for t in textos for a in ("--remove-chapters", "(?i)" + re.escape(t))])
+    if aj["partir_capitulos"]:
+        g.append(["--split-chapters", "-o", "chapter:" + con_sufijo(PLANTILLAS[aj["nombre"]], CAPITULO)])
+    quitar = marcar = False
+    if aj["sponsorblock"]:
+        marcar, quitar = ([c for c in config.SB_CORTABLES + config.SB_SOLO_MARCAR if aj["sb_" + c] == que]
+                          for que in ("marcar", "quitar"))
+        linea = (["--sponsorblock-mark", ",".join(marcar)] if marcar else []) + (
+            ["--sponsorblock-remove", ",".join(quitar)] if quitar else [])
+        direccion = aj["sb_servidor"].strip()
+        if linea and direccion:
+            if not servidor(direccion):
+                raise Fallo(_("El servidor de SponsorBlock tiene que ser una dirección que empiece por http:// o https://."))
+            linea += ["--sponsorblock-api", direccion]
+        if linea:
+            g.append(linea)
+    if exacto and (textos or quitar or aj["partir_capitulos"]):
+        g.append(exacto)
+    return g
+
+
+def _marca_sponsorblock(aj):
+    return aj["sponsorblock"] and any(aj["sb_" + c] == "marcar" for c in config.SB_CORTABLES + config.SB_SOLO_MARCAR)
+
+
+# ----- todo junto -----
+# Qué pistas se prefieren para que quepan en cada tipo de archivo, a igual resolución.
+PREFERIDAS = {"mp4": "ext:mp4:m4a", "webm": "ext:webm:webm", "mov": "vcodec:h264,acodec:aac"}
+CON_CALIDAD = ("mp3", "aac", "m4a", "opus")      # los demás no pierden calidad al convertir
+SIN_CARATULA = ("webm", "wav")      # yt-dlp da error si se le pide
+
+
+def _video(aj, formato):
+    tipo, recodificar = aj["contenedor"], aj["recodificar"] and aj["contenedor"] != "mkv"
+    orden = ["res:" + aj["resolucion"]] if aj["resolucion"] else []
+    if tipo in ("webm", "mov") or recodificar:
+        orden = orden or ["res"]
+        orden.append(PREFERIDAS[tipo])
+    g = [["-S", ",".join(orden)]] if orden and not formato else []
+    if recodificar:     # si no caben, se unen en MKV y se convierte ese
+        return [*g, ["--merge-output-format", tipo + "/mkv", "--recode-video", tipo]]
+    return [*g, ["--merge-output-format", tipo, "--remux-video", tipo]]
+
+
+def grupos(aj, carpeta, registro, formato=None, info=None):
     """Opciones agrupadas por líneas, para poder mostrarlas.
 
     carpeta: destino de las descargas. registro: archivo donde yt-dlp apunta lo ya descargado.
     formato: el elegido en la tabla para este enlace (ver motor.formatos), o None.
+    info: la respuesta del análisis (ver motor.resumir), o None.
     Las credenciales van aparte: ver credenciales().
     """
     g = []
     video = aj["tipo"] == "video"
+    trozos = tramos(aj, info)
     if formato:
         codigo = formato["id"]
         g.append(["-f", f"{codigo}+ba/{codigo}" if formato["tipo"] == "video" else codigo])
     if video:
-        if aj["resolucion"] and not formato:
-            g.append(["-S", "res:" + aj["resolucion"]])
-        g.append(["--merge-output-format", aj["contenedor"], "--remux-video", aj["contenedor"]])
+        g += _video(aj, formato)
     else:
-        g.append(["-x", "--audio-format", aj["audio"]])
+        calidad = ["--audio-quality", aj["calidad_audio"]] if (
+            aj["calidad_audio"] and aj["audio"] in CON_CALIDAD) else []
+        g.append(["-x", "--audio-format", aj["audio"], *calidad])
 
     idiomas = ",".join(p.strip() for p in aj["idiomas_subtitulos"].split(",") if p.strip())
     if video and aj["subtitulos"] and idiomas:
@@ -341,21 +473,29 @@ def grupos(aj, carpeta, registro, formato=None):
         if aj["subtitulos_automaticos"]:
             g.append(["--write-auto-subs"])
         if aj["subtitulos_dentro"] == "si":
-            g.append(["--embed-subs"])
+            g.append(["--embed-subs", *(["--convert-subs", "vtt"] if aj["contenedor"] == "webm" else [])])
+        elif aj["subtitulos_formato"]:
+            g.append(["--convert-subs", aj["subtitulos_formato"]])
 
     g.append(["--yes-playlist" if aj["lista"] == "si" else "--no-playlist"])
     elementos = aj["elementos_lista"].replace(" ", "")
     if elementos:
         g.append(["-I", elementos])
-    if aj["no_repetir"]:
+    if aj["no_repetir"] and not trozos:     # un trozo no es el vídeo: el entero se tiene que poder bajar después
         g.append(["--download-archive", str(registro)])
 
     g.append(["-P", str(carpeta)])
-    g.append(["-o", PLANTILLAS[aj["nombre"]]])
-    for clave, opcion in (("miniatura", "--embed-thumbnail"), ("datos", "--embed-metadata"),
-                          ("capitulos", "--embed-chapters")):
-        if aj[clave]:
-            g.append([opcion])
+    g.append(["-o", con_sufijo(PLANTILLAS[aj["nombre"]], TRAMO if trozos else "")])
+    if aj["miniatura"] and aj["contenedor" if video else "audio"] not in SIN_CARATULA:
+        g.append(["--embed-thumbnail"])
+    if aj["miniatura_aparte"]:
+        g.append(["--write-thumbnail", "--convert-thumbnails", aj["miniatura_formato"]])
+    if aj["datos"]:
+        g.append(["--embed-metadata"])
+    # Sin decirlo, --embed-metadata los incluye. Los de un tramo tendrían los tiempos del vídeo entero.
+    g.append(["--embed-chapters" if not trozos and (aj["capitulos"] or _marca_sponsorblock(aj))
+              else "--no-embed-chapters"])
+    g += _cortes(aj, trozos)
 
     for opciones in (red(aj), cookies(aj), repartir(separar_adicionales(aj["adicionales"]))[0]):
         if opciones:
@@ -363,8 +503,8 @@ def grupos(aj, carpeta, registro, formato=None):
     return g
 
 
-def argumentos(aj, carpeta, registro, formato=None):
-    return [a for linea in grupos(aj, carpeta, registro, formato) for a in linea]
+def argumentos(aj, carpeta, registro, formato=None, info=None):
+    return [a for linea in grupos(aj, carpeta, registro, formato, info) for a in linea]
 
 
 def de_analisis(aj, enlace):
@@ -380,12 +520,12 @@ def comillas(texto):
     return "'" + re.sub(r"['\\]", lambda m: "'\"'\"'" if m[0] == "'" else "'\"\\\\\"'", texto) + "'"
 
 
-def orden_legible(aj, carpeta, registro, enlace, formato=None):
+def orden_legible(aj, carpeta, registro, enlace, formato=None, info=None):
     """La orden tal como se escribiría en la terminal, en varias líneas y sin contraseñas.
 
     «--» evita que un enlace que empiece por «-» pase por opción.
     """
-    lineas = grupos(aj, carpeta, registro, formato)
+    lineas = grupos(aj, carpeta, registro, formato, info)
     lineas = [_proxys(li, _tapar_proxy) for li in lineas]
     propias = _tapar_credenciales(credenciales(aj, enlace))
     if propias:

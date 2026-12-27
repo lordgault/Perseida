@@ -17,8 +17,9 @@
   <description>
     <p>Graphical interface for yt-dlp. Paste a link, choose how you want the file and download it.</p>
     <ul>
-      <li>Video in MP4 or MKV, or audio only in MP3, AAC or the original format</li>
+      <li>Video in MP4, MKV, WebM or MOV, or audio only in MP3, AAC, M4A, Opus, FLAC, WAV or the original format</li>
       <li>Playlists, subtitles, cover art and chapters</li>
+      <li>Only some chapters or sections, and SponsorBlock to skip sponsors</li>
       <li>Download queue that you can cancel and resume</li>
       <li>yt-dlp included: update it with a button, or go back to an earlier version</li>
       <li>Any other yt-dlp option, typed by hand</li>
@@ -26,8 +27,9 @@
     <p>Only download content you have the right to keep.</p>
     <p xml:lang="es">Interfaz gráfica para yt-dlp. Pega un enlace, elige cómo quieres el archivo y descárgalo.</p>
     <ul xml:lang="es">
-      <li>Vídeo en MP4 o MKV, o solo el audio en MP3, AAC o el formato original</li>
+      <li>Vídeo en MP4, MKV, WebM o MOV, o solo el audio en MP3, AAC, M4A, Opus, FLAC, WAV o el formato original</li>
       <li>Listas, subtítulos, carátula y capítulos</li>
+      <li>Solo unos capítulos o tramos, y SponsorBlock para quitar patrocinios</li>
       <li>Cola de descargas que se puede cancelar y seguir</li>
       <li>yt-dlp incluido: se actualiza con un botón y se puede volver a una versión anterior</li>
       <li>Cualquier otra opción de yt-dlp, escrita a mano</li>
@@ -52,6 +54,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3" date="2026-12-27">
+      <description>
+        <p>Download only some chapters or sections, split by chapters, and remove or mark sponsors with SponsorBlock. More audio, video and subtitle formats.</p>
+        <p xml:lang="es">Baja solo unos capítulos o tramos, separa por capítulos y quita o marca los patrocinios con SponsorBlock. Más formatos de audio, vídeo y subtítulos.</p>
+      </description>
+    </release>
     <release version="0.2" date="2026-12-24">
       <description>
         <p>Accounts and cookies, network, speed limits and retries. Files you already have are never replaced. Some security issues have been fixed.</p>

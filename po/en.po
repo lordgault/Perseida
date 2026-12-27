@@ -262,9 +262,6 @@ msgstr "That folder is not on this computer and cannot be used."
 msgid "No se han podido guardar los ajustes: {error}"
 msgstr "Could not save the settings: {error}"
 
-msgid "Interfaz gráfica para yt-dlp.\n\nDescarga solo contenido que tengas derecho a guardar."
-msgstr "Graphical interface for yt-dlp.\n\nOnly download content you have the right to keep."
-
 msgid "Vídeo"
 msgstr "Video"
 
@@ -858,3 +855,234 @@ msgstr "The analysis could not be started"
 
 msgid "Falta la contraseña de {web} en la página «Cuentas». Se analiza sin ella."
 msgstr "The password for {web} is missing on the “Accounts” page. Analyzing without it."
+
+msgid "SponsorBlock no ha respondido: se ha guardado sin cortes ni marcas"
+msgstr "SponsorBlock did not respond: saved without cuts or marks"
+
+msgid "Convirtiendo el vídeo"
+msgstr "Converting video"
+
+msgid "Quitando fragmentos"
+msgstr "Removing segments"
+
+msgid "Separando los capítulos"
+msgstr "Splitting chapters"
+
+msgid "Escribe al menos un tramo en la página «Cortes»."
+msgstr "Type at least one section on the “Cuts” page."
+
+msgid "Los capítulos y los tramos sueltos son para un solo vídeo, no para una lista."
+msgstr "Single chapters and sections work with one video, not with a playlist."
+
+msgid "Los capítulos y los tramos sueltos solo se pueden bajar sin proxy o con uno HTTP, y sin dirección IP propia en la página «Red»."
+msgstr "Single chapters and sections can only be downloaded without a proxy or with an HTTP one, and without a source IP address on the “Network” page."
+
+msgid "Marca al menos un capítulo en la página «Cortes»."
+msgstr "Tick at least one chapter on the “Cuts” page."
+
+msgid "El servidor de SponsorBlock tiene que ser una dirección que empiece por http:// o https://."
+msgstr "The SponsorBlock server must be an address starting with http:// or https://."
+
+msgid "No se entiende el tramo «{tramo}». Escríbelo así: 1:20-3:45"
+msgstr "Section “{tramo}” is not valid. Type it like this: 1:20-3:45"
+
+msgid "El tramo «{tramo}» empieza después del final del vídeo."
+msgstr "Section “{tramo}” starts after the end of the video."
+
+msgid "El vídeo no cabe en ese tipo de archivo. Elige MKV o activa «Convertir si no cabe» en «Formato»"
+msgstr "The video does not fit in that file type. Choose MKV or turn on “Convert if it does not fit” on the “Format” page"
+
+msgid "Cortes"
+msgstr "Cuts"
+
+msgid "Baja solo una parte del vídeo o sepáralo por capítulos."
+msgstr "Download only part of the video, or split it by chapters."
+
+msgid "Quita o marca los patrocinios y otros fragmentos de los vídeos de YouTube."
+msgstr "Remove or mark sponsors and other segments in YouTube videos."
+
+msgid "Convertir si no cabe"
+msgstr "Convert if it does not fit"
+
+msgid "Si el vídeo no es compatible con ese tipo de archivo. Puede tardar mucho"
+msgstr "When the video is not compatible with that file type. It can take a long time"
+
+msgid "Calidad"
+msgstr "Quality"
+
+msgid "No puede mejorar la del original"
+msgstr "It cannot be better than the original"
+
+msgid "No hay capítulos. Analiza en «Inicio» un vídeo que los tenga."
+msgstr "No chapters. On “Home”, analyze a video that has them."
+
+msgid "Con capítulos o tramos sueltos no se aplica SponsorBlock ni lo de «Con el vídeo entero», ni la velocidad máxima de la página «Red»."
+msgstr "With single chapters or sections, SponsorBlock, the “With the whole video” options and the maximum speed on the “Network” page are not used."
+
+msgid "Con el vídeo entero"
+msgstr "With the whole video"
+
+msgid "Solo sirve si el vídeo tiene capítulos."
+msgstr "Only works if the video has chapters."
+
+msgid "Patrocinio"
+msgstr "Sponsor"
+
+msgid "Publicidad pagada"
+msgstr "Paid advertising"
+
+msgid "Autopromoción"
+msgstr "Self-promotion"
+
+msgid "Productos propios, donaciones y menciones sin pagar"
+msgstr "Own products, donations and unpaid mentions"
+
+msgid "Recordatorios"
+msgstr "Reminders"
+
+msgid "«Suscríbete», «dale a me gusta»…"
+msgstr "“Subscribe”, “hit like”…"
+
+msgid "Presentación"
+msgstr "Intro"
+
+msgid "Animación o pausa sin contenido"
+msgstr "Animation or pause with no content"
+
+msgid "Despedida"
+msgstr "Outro"
+
+msgid "Créditos y tarjetas finales"
+msgstr "Credits and end cards"
+
+msgid "Avance o resumen"
+msgstr "Preview or recap"
+
+msgid "De este vídeo o de otros"
+msgstr "Of this video or others"
+
+msgid "Gancho o saludo"
+msgstr "Hook or greeting"
+
+msgid "Lo que se dice al empezar para que te quedes"
+msgstr "What is said at the start to keep you watching"
+
+msgid "Relleno"
+msgstr "Filler"
+
+msgid "Bromas y rodeos. Puede quitar mucho"
+msgstr "Jokes and tangents. It can remove a lot"
+
+msgid "Partes sin música"
+msgstr "Non-music parts"
+
+msgid "Solo en vídeos musicales"
+msgstr "Only in music videos"
+
+msgid "Momento destacado"
+msgstr "Highlight"
+
+msgid "Solo se puede marcar"
+msgstr "Can only be marked"
+
+msgid "Capítulos de los voluntarios"
+msgstr "Volunteers' chapters"
+
+msgid "Solo se pueden marcar"
+msgstr "Can only be marked"
+
+msgid "Dejar"
+msgstr "Keep"
+
+msgid "Marcar"
+msgstr "Mark"
+
+msgid "Quitar"
+msgstr "Remove"
+
+msgid "Qué se hace con cada fragmento"
+msgstr "What to do with each segment"
+
+msgid "«Marcar» lo añade como capítulo."
+msgstr "“Mark” adds it as a chapter."
+
+msgid "Servidor"
+msgstr "Server"
+
+msgid "Formato del archivo"
+msgstr "File format"
+
+msgid "Formato de la imagen"
+msgstr "Image format"
+
+msgid "Para el enlace actual"
+msgstr "For the current link"
+
+msgid "Cada capítulo o tramo se guarda en su archivo."
+msgstr "Each chapter or section is saved in its own file."
+
+msgid "Separa varios con comas. «10:00-» va hasta el final."
+msgstr "Separate them with commas. “10:00-” goes to the end."
+
+msgid "El servidor recibe una parte de la huella del código del vídeo, no el código, y ve tu dirección de internet si no usas un proxy. Datos de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."
+msgstr "The server receives part of a hash of the video ID, not the ID itself, and sees your internet address unless you use a proxy. Data from SponsorBlock (sponsor.ajay.app), licensed under CC BY-NC-SA 4.0."
+
+msgid "Junto al archivo"
+msgstr "Next to the file"
+
+msgid "MKV admite cualquier vídeo"
+msgstr "MKV accepts any video"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Guardar además cada capítulo por separado"
+msgstr "Also save each chapter separately"
+
+msgid "Quitar los capítulos que se llamen, por ejemplo: intro, sorteo"
+msgstr "Remove chapters named, for example: intro, giveaway"
+
+msgid "El que dé la web"
+msgstr "Whatever the site provides"
+
+msgid "Qué se baja"
+msgstr "What to download"
+
+msgid "Tramos, por ejemplo: 1:20-3:45, 10:00-12:30"
+msgstr "Sections, for example: 1:20-3:45, 10:00-12:30"
+
+msgid "Dirección. Vacía, la oficial: https://sponsor.ajay.app"
+msgstr "Address. Empty for the official one: https://sponsor.ajay.app"
+
+msgid "WebM y WAV no la admiten"
+msgstr "Not supported by WebM and WAV"
+
+msgid "Corte exacto"
+msgstr "Exact cut"
+
+msgid "Corta en el punto justo, también con SponsorBlock. Tarda más, porque convierte el vídeo"
+msgstr "Cuts at the exact point, also with SponsorBlock. Slower, because it converts the video"
+
+msgid "Usar SponsorBlock"
+msgstr "Use SponsorBlock"
+
+msgid "Una base de datos hecha por voluntarios"
+msgstr "A database made by volunteers"
+
+msgid "Guardar la miniatura como imagen"
+msgstr "Save the thumbnail as an image"
+
+msgid "Entero"
+msgstr "Whole"
+
+msgid "Tramos"
+msgstr "Sections"
+
+msgid "un tramo"
+msgstr "one section"
+
+msgid "{n} tramos"
+msgstr "{n} sections"
+
+msgid "Interfaz gráfica para yt-dlp.\n\nDescarga solo contenido que tengas derecho a guardar.\n\nLos fragmentos de patrocinios salen de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."
+msgstr "Graphical interface for yt-dlp.\n\nOnly download content you have the right to keep.\n\nSponsor segments come from SponsorBlock (sponsor.ajay.app), licensed under CC BY-NC-SA 4.0."

@@ -192,6 +192,8 @@ def resumir(info):
         r["entries"] = [{**_textos(v, "title", "url"), "duration": _numero(v.get("duration"))}
                         for v in _lista(info, "entries")]
     r["thumbnails"] = [{**_textos(t, "url"), "width": _numero(t.get("width"))} for t in _lista(info, "thumbnails")]
+    r["chapters"] = [{**_textos(c, "title"), "start_time": c["start_time"], "end_time": _numero(c.get("end_time"))}
+                     for c in _lista(info, "chapters") if _numero(c.get("start_time")) is not None]
     r["formats"] = [{**_textos(f, "format_id", "vcodec", "acodec", "ext"),
                      **{k: _numero(f.get(k)) for k in ("height", "filesize", "filesize_approx")}}
                     for f in _lista(info, "formats")]
@@ -348,6 +350,8 @@ ERRORES = [
     (r"Proxy Authentication Required|Unable to connect to proxy|ProxyError|SOCKS|proxy", _("El proxy no responde o pide usuario y contraseña")),
     (r"No space left", _("No queda espacio en el disco")),
     (r"Permission denied|Read-only file system", _("No se puede escribir en la carpeta de destino")),
+    (r"Postprocessing: .*(Conversion failed|Error opening output|Could not write header|Invalid argument|supported for WebM|only supported in)",
+     _("El vídeo no cabe en ese tipo de archivo. Elige MKV o activa «Convertir si no cabe» en «Formato»")),
     (r"ffmpeg not found|ffmpeg is not installed|ffprobe and ffmpeg not found", _("Falta ffmpeg, que une y convierte los archivos")),
     (r"Requested format is not available", _("El formato elegido no existe para este vídeo")),
     (r"HTTP Error 404", _("El enlace no existe (error 404)")),
@@ -357,6 +361,12 @@ ERRORES = [
      _("No se ha podido conectar con la web")),
     (r"error: no such option|^yt-dlp: error|Usage: ", _("Hay una opción que yt-dlp no entiende en «Opciones adicionales»")),
 ]
+
+
+def solo_falla_sponsorblock(errores):
+    """Si lo único que ha ido mal es la consulta a SponsorBlock: el vídeo se ha bajado entero."""
+    fallos = [li for li in errores.splitlines() if li.startswith("ERROR")]
+    return bool(fallos) and all("Unable to communicate with SponsorBlock API" in li for li in fallos)
 
 
 def explicar(errores):

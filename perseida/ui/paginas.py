@@ -3,7 +3,7 @@
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
-from .. import cola as C, motor, opciones, versiones
+from .. import cola as C, config, motor, opciones, versiones
 from ..i18n import _
 from . import widgets as W
 
@@ -208,7 +208,7 @@ class FilaDescarga(Gtk.Box):
         elif d.estado == C.ESPERA:
             partes = [_("En espera"), d.resumen]
         elif d.estado == C.TERMINADA:
-            partes = [_("Terminada"), _("{n} archivos").format(n=len(d.archivos)) if len(d.archivos) > 1 else None, d.resumen]
+            partes = [_("Terminada"), d.mensaje, _("{n} archivos").format(n=len(d.archivos)) if len(d.archivos) > 1 else None, d.resumen]
         else:
             partes = [d.mensaje]
         self.nota.set_label(" · ".join(p for p in partes if p))
@@ -258,12 +258,22 @@ class Formato(Pagina):
 
     def crear(self):
         self.caja.append(W.grupo(filas=[W.fila_segmentos(self.aj, "tipo", _("Qué se descarga"), TIPOS)]))
+        recodificar = W.fila_interruptor(self.aj, "recodificar", _("Convertir si no cabe"),
+                                         _("Si el vídeo no es compatible con ese tipo de archivo. Puede tardar mucho"))
         video = W.grupo(_("Vídeo"), _("Si no existe la calidad elegida, se baja la inmediatamente inferior."), [
             W.fila_desplegable(self.aj, "resolucion", _("Resolución máxima"), RESOLUCIONES),
-            W.fila_segmentos(self.aj, "contenedor", _("Tipo de archivo"), [("mp4", "MP4"), ("mkv", "MKV")])])
+            W.fila_segmentos(self.aj, "contenedor", _("Tipo de archivo"), [("mp4", "MP4"), ("mkv", "MKV"), ("webm", "WebM"), ("mov", "MOV")],
+                             _("MKV admite cualquier vídeo")),
+            recodificar])
+        calidad = W.fila_desplegable(self.aj, "calidad_audio", _("Calidad"), [
+            ("", _("Normal")), ("0", _("La mejor")), ("320K", "320 kbps"), ("256K", "256 kbps"), ("192K", "192 kbps"),
+            ("128K", "128 kbps")], _("No puede mejorar la del original"))
         audio = W.grupo(_("Audio"), _("Se guarda el sonido sin la imagen."), [
-            W.fila_segmentos(self.aj, "audio", _("Formato"), [("mp3", "MP3"), ("aac", "AAC"), ("best", _("Original"))],
-                             _("«Original» no lo convierte y no pierde calidad"))])
+            W.fila_desplegable(self.aj, "audio", _("Formato"), [
+                ("mp3", "MP3"), ("aac", "AAC"), ("m4a", "M4A"), ("opus", "Opus"), ("flac", "FLAC"), ("wav", "WAV"),
+                ("best", _("Original"))], _("«Original» no lo convierte y no pierde calidad")),
+            calidad])
+        self.app.solo_si("audio", opciones.CON_CALIDAD, calidad)
         for tipo, g in (("video", video), ("audio", audio)):
             self.caja.append(g)
             self.app.solo_si("tipo", tipo, g)
@@ -298,17 +308,110 @@ class Formato(Pagina):
             self.automatico.set_active(True)
 
 
+class Cortes(Pagina):
+    clave, icono = "cortes", "edit-cut-symbolic"
+    titulo, descripcion = _("Cortes"), _("Baja solo una parte del vídeo o sepáralo por capítulos.")
+
+    def crear(self):
+        self.caja.append(W.grupo(_("Para el enlace actual"), _("Cada capítulo o tramo se guarda en su archivo."), [
+            W.fila_segmentos(self.aj, "cortes", _("Qué se baja"), [
+                ("entero", _("Entero")), ("capitulos", _("Capítulos")), ("tramos", _("Tramos"))])]))
+        tramos = W.grupo(descripcion=_("Separa varios con comas. «10:00-» va hasta el final."), filas=[
+            W.fila_texto(self.aj, "cortes_tramos", _("Tramos, por ejemplo: 1:20-3:45, 10:00-12:30"))])
+        self.caja.append(tramos)
+        self.app.solo_si("cortes", "tramos", tramos)
+        self.tabla = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.sin_capitulos = W.etiqueta(_("No hay capítulos. Analiza en «Inicio» un vídeo que los tenga."), "dim-label")
+        capitulos = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        capitulos.append(self.sin_capitulos)
+        capitulos.append(self.tabla)
+        self.caja.append(capitulos)
+        self.app.solo_si("cortes", "capitulos", capitulos)
+        nota = W.etiqueta(_("Con capítulos o tramos sueltos no se aplica SponsorBlock ni lo de «Con el vídeo entero», "
+                            "ni la velocidad máxima de la página «Red»."), "caption", "dim-label")
+        self.caja.append(nota)
+        self.app.solo_si("cortes", ("capitulos", "tramos"), nota)
+        entero = W.grupo(_("Con el vídeo entero"), _("Solo sirve si el vídeo tiene capítulos."), [
+            W.fila_interruptor(self.aj, "partir_capitulos", _("Guardar además cada capítulo por separado")),
+            W.fila_texto(self.aj, "quitar_capitulos", _("Quitar los capítulos que se llamen, por ejemplo: intro, sorteo"))])
+        self.caja.append(entero)
+        self.app.solo_si("cortes", "entero", entero, ocultar=False)
+        self.caja.append(W.grupo(filas=[W.fila_interruptor(
+            self.aj, "corte_exacto", _("Corte exacto"),
+            _("Corta en el punto justo, también con SponsorBlock. Tarda más, porque convierte el vídeo"))]))
+        self.ver_capitulos([])
+
+    def ver_capitulos(self, capitulos):
+        self.tabla.remove_all()
+        self.tabla.set_visible(bool(capitulos))
+        self.sin_capitulos.set_visible(not capitulos)
+        elegidos = set()
+
+        def marcado(marca, n):
+            (elegidos.add if marca.get_active() else elegidos.discard)(n)
+            self.aj["cortes_capitulos"] = ",".join(str(i) for i in sorted(elegidos))
+
+        for n, c in enumerate(capitulos, 1):
+            marca = Gtk.CheckButton(valign=Gtk.Align.CENTER)
+            marca.connect("toggled", marcado, n)
+            fila = W.fila_dato(f"{n}. {c.get('title') or ''}", W.duracion(c["start_time"]) + (
+                " – " + W.duracion(c["end_time"]) if c["end_time"] is not None else ""), title_lines=2)
+            fila.add_prefix(marca)
+            fila.set_activatable_widget(marca)
+            self.tabla.append(fila)
+
+
+class SponsorBlock(Pagina):
+    clave, icono = "sponsorblock", "media-skip-forward-symbolic"
+    titulo, descripcion = "SponsorBlock", _("Quita o marca los patrocinios y otros fragmentos de los vídeos de YouTube.")
+
+    TIPOS = {
+        "sponsor": (_("Patrocinio"), _("Publicidad pagada")),
+        "selfpromo": (_("Autopromoción"), _("Productos propios, donaciones y menciones sin pagar")),
+        "interaction": (_("Recordatorios"), _("«Suscríbete», «dale a me gusta»…")),
+        "intro": (_("Presentación"), _("Animación o pausa sin contenido")),
+        "outro": (_("Despedida"), _("Créditos y tarjetas finales")),
+        "preview": (_("Avance o resumen"), _("De este vídeo o de otros")),
+        "hook": (_("Gancho o saludo"), _("Lo que se dice al empezar para que te quedes")),
+        "filler": (_("Relleno"), _("Bromas y rodeos. Puede quitar mucho")),
+        "music_offtopic": (_("Partes sin música"), _("Solo en vídeos musicales")),
+        "poi_highlight": (_("Momento destacado"), _("Solo se puede marcar")),
+        "chapter": (_("Capítulos de los voluntarios"), _("Solo se pueden marcar")),
+    }
+
+    def crear(self):
+        self.caja.append(W.grupo(filas=[W.fila_interruptor(
+            self.aj, "sponsorblock", _("Usar SponsorBlock"), _("Una base de datos hecha por voluntarios"))]))
+        que = {"no": _("Dejar"), "marcar": _("Marcar"), "quitar": _("Quitar")}
+        tipos = W.grupo(_("Qué se hace con cada fragmento"), _("«Marcar» lo añade como capítulo."), [
+            W.fila_segmentos(self.aj, "sb_" + c, titulo, [(v, que[v]) for v in config.OPCIONES["sb_" + c]], nota)
+            for c, (titulo, nota) in self.TIPOS.items()])
+        servidor = W.grupo(_("Servidor"), filas=[
+            W.fila_texto(self.aj, "sb_servidor", _("Dirección. Vacía, la oficial: https://sponsor.ajay.app"))])
+        for g in (tipos, servidor):
+            self.caja.append(g)
+            self.app.solo_si("sponsorblock", True, g, ocultar=False)
+        self.caja.append(W.etiqueta(
+            _("El servidor recibe una parte de la huella del código del vídeo, no el código, y ve tu dirección de internet "
+              "si no usas un proxy. Datos de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."),
+            "caption", "dim-label"))
+
+
 class Subtitulos(Pagina):
     clave, icono = "subtitulos", "media-view-subtitles-symbolic"
     titulo, descripcion = _("Subtítulos"), _("Idiomas y dónde se guardan.")
 
     def crear(self):
+        formato = W.fila_desplegable(self.aj, "subtitulos_formato", _("Formato del archivo"), [
+            ("", _("El que dé la web")), ("srt", "SRT"), ("vtt", "VTT"), ("ass", "ASS"), ("lrc", "LRC")])
         detalle = W.grupo(_("Cuáles y dónde"), filas=[
             W.fila_texto(self.aj, "idiomas_subtitulos", _("Idiomas, separados por comas (es,en)")),
             W.fila_interruptor(self.aj, "subtitulos_automaticos", _("Incluir los automáticos"),
                                _("Los que genera la web; suelen tener errores")),
             W.fila_segmentos(self.aj, "subtitulos_dentro", _("Dónde se guardan"),
-                             [("si", _("En el vídeo")), ("no", _("Archivo aparte"))])])
+                             [("si", _("En el vídeo")), ("no", _("Archivo aparte"))]),
+            formato])
+        self.app.solo_si("subtitulos_dentro", "no", formato)
         self.caja.append(W.grupo(filas=[W.fila_interruptor(self.aj, "subtitulos", _("Descargar subtítulos"),
                                                          _("Solo con vídeo; con «Solo audio» no se bajan"))]))
         self.caja.append(detalle)
@@ -396,9 +499,14 @@ class Archivos(Pagina):
             ("id", _("Título y código"))])
         self.caja.append(W.grupo(filas=[*self.carpetas.values(), self.nombre]))
         self.caja.append(W.grupo(_("Dentro del archivo"), _("Datos que se guardan con el vídeo o el audio."), [
-            W.fila_interruptor(self.aj, "miniatura", _("Miniatura como carátula")),
+            W.fila_interruptor(self.aj, "miniatura", _("Miniatura como carátula"), _("WebM y WAV no la admiten")),
             W.fila_interruptor(self.aj, "datos", _("Título, autor y fecha")),
             W.fila_interruptor(self.aj, "capitulos", _("Capítulos"))]))
+        formato = W.fila_segmentos(self.aj, "miniatura_formato", _("Formato de la imagen"),
+                                   [("jpg", "JPG"), ("png", "PNG"), ("webp", "WebP")])
+        self.caja.append(W.grupo(_("Junto al archivo"), filas=[
+            W.fila_interruptor(self.aj, "miniatura_aparte", _("Guardar la miniatura como imagen")), formato]))
+        self.app.solo_si("miniatura_aparte", True, formato)
         self.aj.al_cambiar(lambda _k: self._pintar())
         self._pintar()
 
@@ -570,6 +678,6 @@ class YtDlp(Pagina):
 
 PAGINAS = [
     (_("Descargar"), (Inicio, Descargas)),
-    (_("Ajustes de descarga"), (Formato, Subtitulos, Listas, Archivos, Cuentas, Red, Adicionales)),
+    (_("Ajustes de descarga"), (Formato, Cortes, SponsorBlock, Subtitulos, Listas, Archivos, Cuentas, Red, Adicionales)),
     (_("Sistema"), (YtDlp,)),
 ]

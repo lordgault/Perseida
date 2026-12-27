@@ -62,10 +62,10 @@ class Descarga:
         a = list(self.argumentos)
         if self.destino:
             a[a.index("-P") + 1] = str(self.carpeta)
-            if "-o" in a[:-1]:
-                i = a.index("-o") + 1
-                if a[i] in opciones.PLANTILLAS.values():
-                    a[i] = archivos.SUBCARPETA + a[i]
+            for i, x in enumerate(a):
+                if x in opciones.PROPIAS and a[i - 1] == "-o":
+                    clase, dos_puntos, nombre = x.rpartition("chapter:")
+                    a[i] = clase + dos_puntos + archivos.SUBCARPETA + nombre
         return a + self.credenciales
 
     def limpiar(self):
@@ -227,7 +227,9 @@ class Cola:
             if datos.get("status") != "started":
                 return
             d.fraccion = d.velocidad = d.quedan = None
-            d.fase = {"Merger": _("Uniendo vídeo y audio"), "ExtractAudio": _("Convirtiendo el audio")}.get(
+            d.fase = {"Merger": _("Uniendo vídeo y audio"), "ExtractAudio": _("Convirtiendo el audio"),
+                      "VideoConvertor": _("Convirtiendo el vídeo"), "ModifyChapters": _("Quitando fragmentos"),
+                      "SplitChapters": _("Separando los capítulos")}.get(
                 datos.get("postprocessor"), _("Preparando el archivo"))
         elif clase == motor.VIDEO:
             if datos.get("playlist_autonumber"):
@@ -249,6 +251,9 @@ class Cola:
             d.mensaje = _("No se ha podido mover el archivo desde {carpeta}").format(carpeta=d.carpeta)
         elif cancelado:
             d.estado, d.mensaje = CANCELADA, _("Cancelada. Al reintentar sigue por donde iba")
+        elif d.archivos and motor.solo_falla_sponsorblock(errores):
+            d.estado, d.detalle = TERMINADA, errores
+            d.mensaje = _("SponsorBlock no ha respondido: se ha guardado sin cortes ni marcas")
         elif codigo == 0 and d.archivos:
             d.estado = TERMINADA
         elif codigo == 0:
