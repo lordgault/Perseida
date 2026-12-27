@@ -36,7 +36,7 @@ Descarga el archivo de la [última versión](https://github.com/lordgault/Persei
 ### .deb (Ubuntu 26.04)
 
 ```
-sudo apt install ./perseida_0.2_amd64.deb
+sudo apt install ./perseida_0.3_amd64.deb
 ```
 
 Usa el ffmpeg de Ubuntu, que se instala solo si falta. Para quitarla: `sudo apt remove perseida`.
@@ -44,7 +44,7 @@ Usa el ffmpeg de Ubuntu, que se instala solo si falta. Para quitarla: `sudo apt 
 ### Flatpak
 
 ```
-flatpak install perseida-0.2-x86_64.flatpak
+flatpak install perseida-0.3-x86_64.flatpak
 ```
 
 Necesita GNOME 51, que Flatpak descarga de Flathub si no lo tienes. Tiene permiso para usar internet y para escribir en tu carpeta personal y en otros discos (`/media`, `/run/media` y `/mnt`), para poder guardar donde elijas.
@@ -52,8 +52,8 @@ Necesita GNOME 51, que Flatpak descarga de Flathub si no lo tienes. Tiene permis
 ### AppImage
 
 ```
-chmod +x perseida-0.2-x86_64.AppImage
-./perseida-0.2-x86_64.AppImage
+chmod +x perseida-0.3-x86_64.AppImage
+./perseida-0.3-x86_64.AppImage
 ```
 
 Usa Python 3.11, GTK 4 y libadwaita 1.5, o posteriores, de tu sistema. Si te faltan, instala `python3-gi`, `gir1.2-gtk-4.0` y `gir1.2-adw-1` (Ubuntu y Debian) o `python3-gobject`, `gtk4` y `libadwaita` (Fedora), o usa el Flatpak.
@@ -173,9 +173,9 @@ It includes its own yt-dlp: it does not use or change the one you have installed
 
 Download the file from the [latest release](https://github.com/lordgault/Perseida/releases/latest). All three formats are for 64-bit Intel and AMD processors (x86_64).
 
-- **.deb (Ubuntu 26.04):** `sudo apt install ./perseida_0.2_amd64.deb`. It uses Ubuntu's ffmpeg. To remove it: `sudo apt remove perseida`.
-- **Flatpak:** `flatpak install perseida-0.2-x86_64.flatpak`. It needs GNOME 51, which Flatpak downloads from Flathub if you don't have it. It can use the internet and write to your home folder and other disks (`/media`, `/run/media` and `/mnt`), so you can save wherever you choose.
-- **AppImage:** `chmod +x perseida-0.2-x86_64.AppImage`, then `./perseida-0.2-x86_64.AppImage`. It uses your system's Python 3.11, GTK 4 and libadwaita 1.5, or newer. If you don't have them, use the Flatpak.
+- **.deb (Ubuntu 26.04):** `sudo apt install ./perseida_0.3_amd64.deb`. It uses Ubuntu's ffmpeg. To remove it: `sudo apt remove perseida`.
+- **Flatpak:** `flatpak install perseida-0.3-x86_64.flatpak`. It needs GNOME 51, which Flatpak downloads from Flathub if you don't have it. It can use the internet and write to your home folder and other disks (`/media`, `/run/media` and `/mnt`), so you can save wherever you choose.
+- **AppImage:** `chmod +x perseida-0.3-x86_64.AppImage`, then `./perseida-0.3-x86_64.AppImage`. It uses your system's Python 3.11, GTK 4 and libadwaita 1.5, or newer. If you don't have them, use the Flatpak.
 
 ### Connections
 
