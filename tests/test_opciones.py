@@ -103,14 +103,11 @@ class Opciones(unittest.TestCase):
 
     def test_cuando_no_se_puede_cortar(self):
         base = dict(cortes="tramos", cortes_tramos="5-9")
-        for valido in ({}, {"proxy": "127.0.0.1:8080"}, {"proxy": "http://h:1"}):
-            self.assertIn("--download-sections", args(ajustes(**base, **valido)))
-        for malo in ({"proxy": "socks5://h:1"}, {"proxy": "https://h:1"}, {"direccion_origen": "10.0.0.2"},
-                     {"adicionales": "--proxy socks5h://h:1"}, {"cortes": "capitulos"}):
+        self.assertNotIn("--download-sections", args(ajustes(**base)))     # se baja entero
+        self.assertEqual(opciones.tramos(ajustes(**base, proxy="socks5://h:1")), [(5, 9)])
+        for malo, info in (({"cortes": "capitulos"}, None), ({}, {"entries": []}), ({}, {"live_status": "is_live"})):
             with self.assertRaises(opciones.Fallo, msg=malo):
-                args(ajustes(**{**base, **malo}))
-        with self.assertRaises(opciones.Fallo):
-            opciones.argumentos(ajustes(**base), "/tmp", "/tmp/d", None, {"entries": []})
+                opciones.argumentos(ajustes(**{**base, **malo}), "/tmp", "/tmp/d", None, info)
 
     def test_sponsorblock(self):
         a = args(ajustes(sponsorblock=True, sb_intro="marcar", sb_servidor="https://otro.org"))
@@ -118,8 +115,9 @@ class Opciones(unittest.TestCase):
                               ("--sponsorblock-api", "https://otro.org")):
             self.assertEqual(a[a.index(opcion) + 1], valor)
         self.assertNotIn("--sponsorblock-remove", args(ajustes()))
-        with self.assertRaises(opciones.Fallo):
-            args(ajustes(sponsorblock=True, sb_servidor="--exec"))
+        for malo in ("--exec", "http://otro.org", "ftp://otro.org"):
+            with self.assertRaises(opciones.Fallo, msg=malo):
+                args(ajustes(sponsorblock=True, sb_servidor=malo))
 
 
 class Guardado(unittest.TestCase):

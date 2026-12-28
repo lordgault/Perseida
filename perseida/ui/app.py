@@ -13,6 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 from .. import APP_ID, ETAPA, __version__, cola as C, config, motor, opciones, versiones  # noqa: E402
 from ..i18n import _  # noqa: E402
 from .paginas import PAGINAS  # noqa: E402
+from .widgets import ancho  # noqa: E402
 
 
 VERSION = __version__ + (f" ({ETAPA})" if ETAPA else "")
@@ -28,7 +29,7 @@ class App(Adw.Application):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.win = None
         self.enlace = ""
-        self._guardado = self._reloj_tamano = 0
+        self._guardado = self._reloj_tamano = self._reloj_ancho = 0
         self.analisis = None        # el proceso que está analizando el enlace
         self.miniatura = None       # el que está bajando la imagen
         self.info = None            # lo que ha respondido yt-dlp
@@ -190,7 +191,21 @@ class App(Adw.Application):
 
         # Se guarda al cambiarlo, no solo al cerrar: así vale aunque se cierre desde la terminal.
         self.win.connect("realize", lambda w: w.get_surface().connect("layout", self._tamano_cambiado))
+        self.win.connect("realize", lambda w: w.get_surface().connect("layout", self._recolocada))
         self.win.connect("notify::maximized", self._tamano_cambiado)
+
+    def _recolocada(self, *_a):
+        # La medida nueva se sabe al terminar de recolocar la ventana, no durante el aviso.
+        if not self._reloj_ancho:
+            self._reloj_ancho = GLib.idle_add(self._ajustar_ancho)
+
+    def _ajustar_ancho(self):
+        self._reloj_ancho = 0
+        disponible = self.pila.get_width()
+        if disponible > 0:
+            for pagina in self.paginas.values():
+                pagina.poner_ancho(ancho(disponible))
+        return False
 
     def _tamano_cambiado(self, *_a):
         if self._reloj_tamano:
@@ -283,7 +298,9 @@ class App(Adw.Application):
             return
         self.analisis = None
         inicio = self.paginas["inicio"]
-        if not info:
+        # Esperando directos, yt-dlp responde también si no hay nada que bajar.
+        if not info or (self.ajustes["directo_esperar"] and "entries" not in info and not info["formats"]
+                        and info.get("live_status") != "is_upcoming"):
             inicio.ver_fallo(motor.explicar(errores), errores)
             return
         self.info = info
@@ -344,6 +361,10 @@ class App(Adw.Application):
             n = 0               # lo dirá al descargar
         if n:
             partes.append(_("un tramo") if n == 1 else _("{n} tramos").format(n=n))
+        if opciones.es_directo(self.info):
+            partes.append(_("directo"))
+        if opciones.hay_filtros(aj):
+            partes.append(_("con filtros"))
         return ", ".join(p for p in partes if p)
 
     def _mostrar_eleccion(self):
@@ -365,12 +386,34 @@ class App(Adw.Application):
         try:
             argumentos = opciones.argumentos(self.ajustes, self.carpeta(), self._registro(), self.formato, self.info)
             credenciales = opciones.credenciales(self.ajustes, self.enlace)
+            permiso = opciones.comprobar(argumentos, credenciales, self.info)
+            tramos = opciones.tramos(self.ajustes, self.info)
         except opciones.Fallo as e:
             self.avisar(str(e))
             return
-        self.cola.anadir(C.Descarga(self.info.get("title") or self.enlace, self.enlace,
-                                    argumentos, self._resumen(), credenciales))
+        d = C.Descarga(self.info.get("title") or self.enlace, self.enlace, argumentos, self._resumen(), credenciales,
+                       tramos, self.ajustes["corte_exacto"], permiso)
+        if permiso:
+            self._pedir_permiso(d)
+        else:
+            self._anadir(d)
+
+    def _anadir(self, d):
+        self.cola.anadir(d)
         self.mostrar("descargas")
+        if d.sin_sponsorblock:
+            self.avisar(_("SponsorBlock no se usa en esta descarga, porque lleva cabeceras con clave."))
+
+    def _pedir_permiso(self, d):
+        aviso = Adw.AlertDialog(heading=_("¿Grabar el directo con tus claves?"), body=_(
+            "Mientras se graba, cualquier otra persona o programa que use este mismo equipo puede ver tus cookies o claves "
+            "de esa web, y con ellas entrar en tu cuenta. En una red que no sea de confianza, como una wifi pública, "
+            "también es menos seguro."))
+        aviso.add_response("no", _("Cancelar"))
+        aviso.add_response("si", _("Grabar"))
+        aviso.set_response_appearance("si", Adw.ResponseAppearance.DESTRUCTIVE)
+        aviso.connect("response", lambda _d, r: self._anadir(d) if r == "si" else None)
+        aviso.present(self.win)
 
     def reintentar(self, d):
         try:

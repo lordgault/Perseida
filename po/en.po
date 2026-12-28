@@ -40,9 +40,6 @@ msgstr "{n} of {total}: {titulo}"
 msgid "Cancelada. Al reintentar sigue por donde iba"
 msgstr "Canceled. Retrying will pick up where it left off"
 
-msgid "No se ha bajado nada: ya lo habías descargado o lo descartan tus opciones"
-msgstr "Nothing was downloaded: you already have it, or your options skip it"
-
 msgid "Descargados: {n}. Alguno ha fallado: {error}"
 msgstr "Downloaded: {n}. Some failed: {error}"
 
@@ -874,14 +871,8 @@ msgstr "Type at least one section on the “Cuts” page."
 msgid "Los capítulos y los tramos sueltos son para un solo vídeo, no para una lista."
 msgstr "Single chapters and sections work with one video, not with a playlist."
 
-msgid "Los capítulos y los tramos sueltos solo se pueden bajar sin proxy o con uno HTTP, y sin dirección IP propia en la página «Red»."
-msgstr "Single chapters and sections can only be downloaded without a proxy or with an HTTP one, and without a source IP address on the “Network” page."
-
 msgid "Marca al menos un capítulo en la página «Cortes»."
 msgstr "Tick at least one chapter on the “Cuts” page."
-
-msgid "El servidor de SponsorBlock tiene que ser una dirección que empiece por http:// o https://."
-msgstr "The SponsorBlock server must be an address starting with http:// or https://."
 
 msgid "No se entiende el tramo «{tramo}». Escríbelo así: 1:20-3:45"
 msgstr "Section “{tramo}” is not valid. Type it like this: 1:20-3:45"
@@ -915,9 +906,6 @@ msgstr "It cannot be better than the original"
 
 msgid "No hay capítulos. Analiza en «Inicio» un vídeo que los tenga."
 msgstr "No chapters. On “Home”, analyze a video that has them."
-
-msgid "Con capítulos o tramos sueltos no se aplica SponsorBlock ni lo de «Con el vídeo entero», ni la velocidad máxima de la página «Red»."
-msgstr "With single chapters or sections, SponsorBlock, the “With the whole video” options and the maximum speed on the “Network” page are not used."
 
 msgid "Con el vídeo entero"
 msgstr "With the whole video"
@@ -1024,9 +1012,6 @@ msgstr "Each chapter or section is saved in its own file."
 msgid "Separa varios con comas. «10:00-» va hasta el final."
 msgstr "Separate them with commas. “10:00-” goes to the end."
 
-msgid "El servidor recibe una parte de la huella del código del vídeo, no el código, y ve tu dirección de internet si no usas un proxy. Datos de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."
-msgstr "The server receives part of a hash of the video ID, not the ID itself, and sees your internet address unless you use a proxy. Data from SponsorBlock (sponsor.ajay.app), licensed under CC BY-NC-SA 4.0."
-
 msgid "Junto al archivo"
 msgstr "Next to the file"
 
@@ -1050,9 +1035,6 @@ msgstr "What to download"
 
 msgid "Tramos, por ejemplo: 1:20-3:45, 10:00-12:30"
 msgstr "Sections, for example: 1:20-3:45, 10:00-12:30"
-
-msgid "Dirección. Vacía, la oficial: https://sponsor.ajay.app"
-msgstr "Address. Empty for the official one: https://sponsor.ajay.app"
 
 msgid "WebM y WAV no la admiten"
 msgstr "Not supported by WebM and WAV"
@@ -1086,3 +1068,426 @@ msgstr "{n} sections"
 
 msgid "Interfaz gráfica para yt-dlp.\n\nDescarga solo contenido que tengas derecho a guardar.\n\nLos fragmentos de patrocinios salen de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."
 msgstr "Graphical interface for yt-dlp.\n\nOnly download content you have the right to keep.\n\nSponsor segments come from SponsorBlock (sponsor.ajay.app), licensed under CC BY-NC-SA 4.0."
+
+msgid "Esperando a que empiece"
+msgstr "Waiting for it to start"
+
+msgid "Parando"
+msgstr "Stopping"
+
+msgid "Guardando lo grabado"
+msgstr "Saving the recording"
+
+msgid "Cortando"
+msgstr "Cutting"
+
+msgid "Grabando el directo"
+msgstr "Recording the live stream"
+
+msgid "No ha salido ningún archivo"
+msgstr "No file was produced"
+
+msgid "sin SponsorBlock, porque lleva cabeceras con clave"
+msgstr "without SponsorBlock, because it carries headers with keys"
+
+msgid "No se ha bajado nada: ya lo tenías, lo descartan tus filtros o es un directo, que con tus claves o tu proxy no se graba sin analizarlo antes"
+msgstr "Nothing was downloaded: you already had it, your filters exclude it, or it is a live stream, which is not recorded with your keys or your proxy without analyzing it first"
+
+msgid "No se ha bajado nada: ya lo habías descargado o lo descartan tus filtros"
+msgstr "Nothing was downloaded: you had already downloaded it or your filters exclude it"
+
+msgid "Argentina"
+msgstr "Argentina"
+
+msgid "Australia"
+msgstr "Australia"
+
+msgid "Austria"
+msgstr "Austria"
+
+msgid "Bélgica"
+msgstr "Belgium"
+
+msgid "Brasil"
+msgstr "Brazil"
+
+msgid "Canadá"
+msgstr "Canada"
+
+msgid "Chile"
+msgstr "Chile"
+
+msgid "China"
+msgstr "China"
+
+msgid "Colombia"
+msgstr "Colombia"
+
+msgid "Corea del Sur"
+msgstr "South Korea"
+
+msgid "Costa Rica"
+msgstr "Costa Rica"
+
+msgid "Cuba"
+msgstr "Cuba"
+
+msgid "Dinamarca"
+msgstr "Denmark"
+
+msgid "Ecuador"
+msgstr "Ecuador"
+
+msgid "España"
+msgstr "Spain"
+
+msgid "Estados Unidos"
+msgstr "United States"
+
+msgid "Filipinas"
+msgstr "Philippines"
+
+msgid "Finlandia"
+msgstr "Finland"
+
+msgid "Francia"
+msgstr "France"
+
+msgid "Alemania"
+msgstr "Germany"
+
+msgid "Grecia"
+msgstr "Greece"
+
+msgid "Guatemala"
+msgstr "Guatemala"
+
+msgid "Honduras"
+msgstr "Honduras"
+
+msgid "Hong Kong"
+msgstr "Hong Kong"
+
+msgid "India"
+msgstr "India"
+
+msgid "Indonesia"
+msgstr "Indonesia"
+
+msgid "Irlanda"
+msgstr "Ireland"
+
+msgid "Islandia"
+msgstr "Iceland"
+
+msgid "Israel"
+msgstr "Israel"
+
+msgid "Italia"
+msgstr "Italy"
+
+msgid "Japón"
+msgstr "Japan"
+
+msgid "Marruecos"
+msgstr "Morocco"
+
+msgid "México"
+msgstr "Mexico"
+
+msgid "Noruega"
+msgstr "Norway"
+
+msgid "Nueva Zelanda"
+msgstr "New Zealand"
+
+msgid "Países Bajos"
+msgstr "Netherlands"
+
+msgid "Panamá"
+msgstr "Panama"
+
+msgid "Paraguay"
+msgstr "Paraguay"
+
+msgid "Perú"
+msgstr "Peru"
+
+msgid "Polonia"
+msgstr "Poland"
+
+msgid "Portugal"
+msgstr "Portugal"
+
+msgid "Reino Unido"
+msgstr "United Kingdom"
+
+msgid "República Checa"
+msgstr "Czech Republic"
+
+msgid "República Dominicana"
+msgstr "Dominican Republic"
+
+msgid "Rumanía"
+msgstr "Romania"
+
+msgid "Rusia"
+msgstr "Russia"
+
+msgid "El Salvador"
+msgstr "El Salvador"
+
+msgid "Sudáfrica"
+msgstr "South Africa"
+
+msgid "Suecia"
+msgstr "Sweden"
+
+msgid "Suiza"
+msgstr "Switzerland"
+
+msgid "Taiwán"
+msgstr "Taiwan"
+
+msgid "Turquía"
+msgstr "Turkey"
+
+msgid "Ucrania"
+msgstr "Ukraine"
+
+msgid "Uruguay"
+msgstr "Uruguay"
+
+msgid "Venezuela"
+msgstr "Venezuela"
+
+msgid "Tamaño mínimo"
+msgstr "Minimum size"
+
+msgid "Tamaño máximo"
+msgstr "Maximum size"
+
+msgid "Con cookies, claves o este proxy no se pueden usar «--download-sections» ni ffmpeg para descargar. Los tramos se eligen en la página «Cortes»."
+msgstr "With cookies, keys or this proxy, “--download-sections” and downloading with ffmpeg cannot be used. Choose the sections on the “Cuts” page."
+
+msgid "Los directos solo se pueden grabar sin proxy o con uno HTTP, y sin dirección IP propia en la página «Red»."
+msgstr "Live streams can only be recorded without a proxy or with an HTTP one, and without a source IP address on the “Network” page."
+
+msgid "De un directo no se pueden bajar capítulos ni tramos sueltos."
+msgstr "You cannot download single chapters or sections of a live stream."
+
+msgid "Publicado desde"
+msgstr "Published from"
+
+msgid "Publicado hasta"
+msgstr "Published until"
+
+msgid "Duración mínima"
+msgstr "Minimum length"
+
+msgid "Duración máxima"
+msgstr "Maximum length"
+
+msgid "El servidor de SponsorBlock tiene que empezar por https://. Cámbialo en su página."
+msgstr "The SponsorBlock server must start with https://. Change it on its page."
+
+msgid "Revisa «{campo}» en la página «Opciones por web»."
+msgstr "Check “{campo}” on the “Site options” page."
+
+msgid "Idioma del título"
+msgstr "Title language"
+
+msgid "No se entiende «{texto}». Escríbelo así: web:opción=valor"
+msgstr "“{texto}” is not understood. Write it like this: site:option=value"
+
+msgid "Revisa «{campo}» en la página «Filtros»."
+msgstr "Check “{campo}” on the “Filters” page."
+
+msgid "«{uno}» no puede ser mayor que «{otro}» en la página «Filtros»."
+msgstr "“{uno}” cannot be greater than “{otro}” on the “Filters” page."
+
+msgid "Edad de quien lo va a ver"
+msgstr "Age of the viewer"
+
+msgid "Bajar como mucho"
+msgstr "Download at most"
+
+msgid "Este vídeo solo se puede bajar con ffmpeg, y con claves o con este proxy no se permite"
+msgstr "This video can only be downloaded with ffmpeg, which is not allowed with keys or with this proxy"
+
+msgid "El directo todavía no ha empezado. Puedes esperarlo desde la página «Directos»"
+msgstr "The live stream has not started yet. You can wait for it from the “Live streams” page"
+
+msgid "Filtros"
+msgstr "Filters"
+
+msgid "Baja solo los vídeos que cumplan todo lo que pongas. Útil en listas y canales."
+msgstr "Download only the videos that meet everything you set. Useful for playlists and channels."
+
+msgid "Directos"
+msgstr "Live streams"
+
+msgid "Graba emisiones en directo. Se paran con «Parar y guardar», en «Descargas»."
+msgstr "Record live streams. Stop them with “Stop and save”, under “Downloads”."
+
+msgid "Opciones por web"
+msgstr "Site options"
+
+msgid "Ajustes que solo entiende una web. Déjalos como están si todo va bien."
+msgstr "Settings that only one site understands. Leave them alone if everything works."
+
+msgid "Parar y guardar"
+msgstr "Stop and save"
+
+msgid "Primero se baja el vídeo entero y después se corta en tu equipo: hace falta espacio para todo. No se aplica SponsorBlock ni lo de «Con el vídeo entero»."
+msgstr "The whole video is downloaded first and then cut on your computer: you need space for all of it. SponsorBlock and the “With the whole video” options do not apply."
+
+msgid "Parar al llegar a uno que ya tienes"
+msgstr "Stop at one you already have"
+
+msgid "Necesita «No repetir los ya descargados», en «Listas»"
+msgstr "Needs “Skip already downloaded videos”, under “Playlists”"
+
+msgid "Al grabar"
+msgstr "When recording"
+
+msgid "El servidor recibe una parte de la huella del código del vídeo, no el código, y ve tu dirección de internet si no usas un proxy. No se usa en las descargas que llevan cabeceras con clave. Datos de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."
+msgstr "The server receives part of the hash of the video code, not the code itself, and sees your internet address unless you use a proxy. It is not used for downloads that carry headers with keys. Data from SponsorBlock (sponsor.ajay.app), licensed under CC BY-NC-SA 4.0."
+
+msgid "Da igual que esté en mayúsculas o minúsculas."
+msgstr "Upper or lower case makes no difference."
+
+msgid "Fecha"
+msgstr "Date"
+
+msgid "Por ejemplo: 31-12-2026."
+msgstr "For example: 2026-12-31."
+
+msgid "Duración"
+msgstr "Length"
+
+msgid "En minutos, o con dos puntos: 1:30:00."
+msgstr "In minutes, or with colons: 1:30:00."
+
+msgid "Tamaño"
+msgstr "Size"
+
+msgid "En MB, o con su letra: 500K, 1,5G. Suele ser aproximado."
+msgstr "In MB, or with a letter: 500K, 1.5G. It is usually approximate."
+
+msgid "Edad"
+msgstr "Age"
+
+msgid "Descarta los vídeos marcados para más edad. Muchas webs no lo indican."
+msgstr "Excludes videos rated for older viewers. Many sites do not say."
+
+msgid "Cuándo parar"
+msgstr "When to stop"
+
+msgid "Quitar los filtros"
+msgstr "Clear the filters"
+
+msgid "Los directos los graba ffmpeg. Si llevan tus cookies o claves, quien use este mismo equipo podría verlas mientras se graba: Perseida te pregunta antes. No se pueden grabar con un proxy que no sea HTTP."
+msgstr "Live streams are recorded by ffmpeg. If they carry your cookies or keys, anyone using this same computer could see them during the recording: Perseida asks you first. They cannot be recorded with a non-HTTP proxy."
+
+msgid "Otras webs"
+msgstr "Other sites"
+
+msgid "Separa varias con espacios. Las claves, como «po_token», no se guardan al cerrar."
+msgstr "Separate several with spaces. Keys, such as “po_token”, are not saved on closing."
+
+msgid "Lista de opciones, en inglés"
+msgstr "List of options"
+
+msgid "Países"
+msgstr "Countries"
+
+msgid "Cambia un dato de la petición, no tu dirección de internet: solo engaña a algunas webs."
+msgstr "Changes a detail of the request, not your internet address: it only fools some sites."
+
+msgid "Dirección, con https://. Vacía, la oficial: https://sponsor.ajay.app"
+msgstr "Address, with https://. Empty, the official one: https://sponsor.ajay.app"
+
+msgid "El título contiene"
+msgstr "The title contains"
+
+msgid "El título no contiene"
+msgstr "The title does not contain"
+
+msgid "Desde el principio"
+msgstr "From the start"
+
+msgid "Experimental. Solo en YouTube, Twitch, TVer, mellow-fan y WhoWatch"
+msgstr "Experimental. Only on YouTube, Twitch, TVer, mellow-fan and WhoWatch"
+
+msgid "Esperar si aún no ha empezado"
+msgstr "Wait if it has not started"
+
+msgid "Vuelve a mirar cada minuto, o a la hora anunciada. La cola espera también"
+msgstr "Checks again every minute, or at the announced time. The queue waits too"
+
+msgid "web:opción=valor, por ejemplo: vimeo:client=web"
+msgstr "site:option=value, for example: vimeo:client=web"
+
+msgid "Decir que estás en"
+msgstr "Say you are in"
+
+msgid "Proxy solo para comprobar el país"
+msgstr "Proxy only for checking the country"
+
+msgid "Si la web no da la fecha, la duración o el tamaño"
+msgstr "If the site does not give the date, length or size"
+
+msgid "Bajar como mucho, en vídeos"
+msgstr "Download at most, in videos"
+
+msgid "Si un vídeo es un directo"
+msgstr "If a video is a live stream"
+
+msgid "Idioma del título y la descripción, por ejemplo: es"
+msgstr "Title and description language, for example: en"
+
+msgid "Presentarse como"
+msgstr "Identify as"
+
+msgid "Prueba otro si un vídeo falla"
+msgstr "Try another if a video fails"
+
+msgid "Cómo se leen los mensajes"
+msgstr "How posts are read"
+
+msgid "Sin efecto con la sesión iniciada"
+msgstr "No effect when signed in"
+
+msgid "Nunca otro país"
+msgstr "Never another country"
+
+msgid "Bajarlo"
+msgstr "Download it"
+
+msgid "Descartarlo"
+msgstr "Skip it"
+
+msgid "Grabarlo"
+msgstr "Record it"
+
+msgid "Grabar"
+msgstr "Record"
+
+msgid "directo"
+msgstr "live"
+
+msgid "con filtros"
+msgstr "with filters"
+
+msgid "SponsorBlock no se usa en esta descarga, porque lleva cabeceras con clave."
+msgstr "SponsorBlock is not used for this download, because it carries headers with keys."
+
+msgid "¿Grabar el directo con tus claves?"
+msgstr "Record the live stream with your keys?"
+
+msgid "Mientras se graba, cualquier otra persona o programa que use este mismo equipo puede ver tus cookies o claves de esa web, y con ellas entrar en tu cuenta. En una red que no sea de confianza, como una wifi pública, también es menos seguro."
+msgstr "During the recording, any other person or program using this same computer can see your cookies or keys for that site, and use them to get into your account. On an untrusted network, such as public wifi, it is also less secure."
+
+msgid "Cancelada, sin guardar lo grabado"
+msgstr "Canceled, without saving the recording"

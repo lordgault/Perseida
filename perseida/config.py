@@ -27,6 +27,22 @@ def carpeta_cache():
 SB_CORTABLES = ("sponsor", "selfpromo", "interaction", "intro", "outro", "preview", "hook", "filler", "music_offtopic")
 SB_SOLO_MARCAR = ("poi_highlight", "chapter")
 
+# Los que se ofrecen en «Red». yt-dlp admite más.
+PAISES = {
+    "AR": _("Argentina"), "AU": _("Australia"), "AT": _("Austria"), "BE": _("Bélgica"), "BR": _("Brasil"),
+    "CA": _("Canadá"), "CL": _("Chile"), "CN": _("China"), "CO": _("Colombia"), "KR": _("Corea del Sur"),
+    "CR": _("Costa Rica"), "CU": _("Cuba"), "DK": _("Dinamarca"), "EC": _("Ecuador"), "ES": _("España"),
+    "US": _("Estados Unidos"), "PH": _("Filipinas"), "FI": _("Finlandia"), "FR": _("Francia"), "DE": _("Alemania"),
+    "GR": _("Grecia"), "GT": _("Guatemala"), "HN": _("Honduras"), "HK": _("Hong Kong"), "IN": _("India"),
+    "ID": _("Indonesia"), "IE": _("Irlanda"), "IS": _("Islandia"), "IL": _("Israel"), "IT": _("Italia"),
+    "JP": _("Japón"), "MA": _("Marruecos"), "MX": _("México"), "NO": _("Noruega"), "NZ": _("Nueva Zelanda"),
+    "NL": _("Países Bajos"), "PA": _("Panamá"), "PY": _("Paraguay"), "PE": _("Perú"), "PL": _("Polonia"),
+    "PT": _("Portugal"), "GB": _("Reino Unido"), "CZ": _("República Checa"), "DO": _("República Dominicana"),
+    "RO": _("Rumanía"), "RU": _("Rusia"), "SV": _("El Salvador"), "ZA": _("Sudáfrica"), "SE": _("Suecia"),
+    "CH": _("Suiza"), "TW": _("Taiwán"), "TR": _("Turquía"), "UA": _("Ucrania"), "UY": _("Uruguay"),
+    "VE": _("Venezuela"),
+}
+
 # Valor inicial de cada ajuste. Los textos con pocas opciones llevan las válidas en OPCIONES.
 INICIALES = {
     "tipo": "video",
@@ -84,6 +100,27 @@ INICIALES = {
     "tiempo_maximo": "",
     "ip": "",
     "direccion_origen": "",
+    "filtro_desde": "",
+    "filtro_hasta": "",
+    "filtro_dura_min": "",
+    "filtro_dura_max": "",
+    "filtro_pesa_min": "",
+    "filtro_pesa_max": "",
+    "filtro_titulo": "",
+    "filtro_sin_titulo": "",
+    "filtro_edad": "",
+    "filtro_sin_dato": "bajar",     # qué se hace si la web no da la fecha, la duración o el tamaño
+    "parar_en_repetido": False,
+    "maximo_videos": "",
+    "directos": "si",
+    "directo_principio": False,
+    "directo_esperar": False,
+    "pais": "",                 # vacío, lo decide yt-dlp
+    "geo_proxy": "",
+    "yt_idioma": "",
+    "yt_cliente": "",
+    "x_via": "",
+    "web_otras": "",
     "ytdlp": "",                # versión de yt-dlp elegida; vacía, la incluida
     "ytdlp_descartada": "",     # versión de la que el usuario se volvió atrás: no se avisa de ella
     "buscar_versiones": True,
@@ -112,6 +149,11 @@ OPCIONES = {
     "cookies_navegador": ("firefox", "chrome", "chromium", "brave", "edge", "opera", "vivaldi"),
     "ip": ("", "4", "6"),
     "nombre": ("titulo", "canal", "fecha", "id"),
+    "filtro_sin_dato": ("bajar", "descartar"),
+    "directos": ("si", "no"),
+    "pais": ("", "never", *PAISES),
+    "yt_cliente": ("", "web", "web_safari", "web_embedded", "mweb", "ios", "android", "android_vr", "visionos", "tv"),
+    "x_via": ("", "graphql", "legacy", "syndication"),
 }
 
 

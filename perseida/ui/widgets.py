@@ -160,3 +160,13 @@ def fila_texto(aj, clave, titulo, secreta=False):
     _unir(aj, clave, poner)
     fila.connect("changed", lambda f: aj.__setitem__(clave, f.get_text()))
     return fila
+
+
+ANCHO = 1000        # el que se intenta dar al contenido, en píxeles
+MARGEN = 200        # hueco a cada lado cuando la ventana es ancha
+
+
+def ancho(disponible):
+    """El del contenido, como en AE-5 Control. En una ventana ancha deja MARGEN a cada lado; si así quedara
+    más estrecho que ANCHO, usa ANCHO, y Adw.Clamp lo encoge si no cabe."""
+    return max(ANCHO, disponible - 2 * MARGEN)

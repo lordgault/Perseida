@@ -1,3 +1,12 @@
+perseida (0.4) resolute; urgency=medium
+
+  * Páginas nuevas «Filtros», «Directos» y «Opciones por web», y países en «Red».
+  * El contenido se adapta al ancho de la ventana.
+  * Los tramos y capítulos se cortan en el equipo, después de bajar el vídeo.
+  * Corregidos algunos fallos de seguridad.
+
+ -- Patrick <lordgault@users.noreply.github.com>  Mon, 28 Dec 2026 12:00:00 +0100
+
 perseida (0.3) resolute; urgency=medium
 
   * Páginas nuevas «Cortes» y «SponsorBlock».

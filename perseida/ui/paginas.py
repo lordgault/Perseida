@@ -22,8 +22,13 @@ class Pagina:
                             margin_bottom=32, margin_start=18, margin_end=18)
         self.caja.append(W.cabecera(self.icono, self.titulo, self.descripcion))
         self.crear()
-        self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True,
-                                         child=Adw.Clamp(maximum_size=740, child=self.caja))
+        self.limite = Adw.Clamp(child=self.caja)
+        self.poner_ancho(W.ANCHO)
+        self.widget = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=self.limite)
+
+    def poner_ancho(self, ancho):
+        self.limite.set_maximum_size(ancho)
+        self.limite.set_tightening_threshold(ancho)
 
     def crear(self):
         raise NotImplementedError
@@ -180,7 +185,10 @@ class FilaDescarga(Gtk.Box):
         textos.append(self.nota)
         arriba.append(textos)
         cola = app.cola
+        self.parar = W.boton(_("Parar y guardar"), lambda: cola.parar(d), "suggested-action")
+        self.parar.set_visible(False)
         if d.estado in C.ACTIVAS:
+            arriba.append(self.parar)
             arriba.append(W.boton(_("Cancelar"), lambda: cola.cancelar(d)))
         else:
             if d.detalle:
@@ -197,6 +205,7 @@ class FilaDescarga(Gtk.Box):
 
     def actualizar(self):
         d = self.d
+        self.parar.set_visible(d.estado == C.CURSO and d.en_directo)
         if d.estado == C.CURSO:
             if d.fraccion is None:
                 self.barra.pulse()
@@ -327,8 +336,8 @@ class Cortes(Pagina):
         capitulos.append(self.tabla)
         self.caja.append(capitulos)
         self.app.solo_si("cortes", "capitulos", capitulos)
-        nota = W.etiqueta(_("Con capítulos o tramos sueltos no se aplica SponsorBlock ni lo de «Con el vídeo entero», "
-                            "ni la velocidad máxima de la página «Red»."), "caption", "dim-label")
+        nota = W.etiqueta(_("Primero se baja el vídeo entero y después se corta en tu equipo: hace falta espacio para todo. "
+                            "No se aplica SponsorBlock ni lo de «Con el vídeo entero»."), "caption", "dim-label")
         self.caja.append(nota)
         self.app.solo_si("cortes", ("capitulos", "tramos"), nota)
         entero = W.grupo(_("Con el vídeo entero"), _("Solo sirve si el vídeo tiene capítulos."), [
@@ -387,13 +396,13 @@ class SponsorBlock(Pagina):
             W.fila_segmentos(self.aj, "sb_" + c, titulo, [(v, que[v]) for v in config.OPCIONES["sb_" + c]], nota)
             for c, (titulo, nota) in self.TIPOS.items()])
         servidor = W.grupo(_("Servidor"), filas=[
-            W.fila_texto(self.aj, "sb_servidor", _("Dirección. Vacía, la oficial: https://sponsor.ajay.app"))])
+            W.fila_texto(self.aj, "sb_servidor", _("Dirección, con https://. Vacía, la oficial: https://sponsor.ajay.app"))])
         for g in (tipos, servidor):
             self.caja.append(g)
             self.app.solo_si("sponsorblock", True, g, ocultar=False)
         self.caja.append(W.etiqueta(
             _("El servidor recibe una parte de la huella del código del vídeo, no el código, y ve tu dirección de internet "
-              "si no usas un proxy. Datos de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."),
+              "si no usas un proxy. No se usa en las descargas que llevan cabeceras con clave. Datos de SponsorBlock (sponsor.ajay.app), con licencia CC BY-NC-SA 4.0."),
             "caption", "dim-label"))
 
 
@@ -483,6 +492,84 @@ class Listas(Pagina):
         for n, marca in enumerate(self.marcas, 1):
             marca.set_active(n in elegidos)
         self._marcando = False
+
+
+class Filtros(Pagina):
+    clave, icono = "filtros", "edit-find-symbolic"
+    titulo, descripcion = _("Filtros"), _("Baja solo los vídeos que cumplan todo lo que pongas. Útil en listas y canales.")
+
+    def crear(self):
+        def texto(clave, titulo):
+            return W.fila_texto(self.aj, clave, titulo)
+
+        self.caja.append(W.grupo(_("Título"), _("Da igual que esté en mayúsculas o minúsculas."), [
+            texto("filtro_titulo", _("El título contiene")), texto("filtro_sin_titulo", _("El título no contiene"))]))
+        self.caja.append(W.grupo(_("Fecha"), _("Por ejemplo: 31-12-2026."), [
+            texto("filtro_desde", _("Publicado desde")), texto("filtro_hasta", _("Publicado hasta"))]))
+        self.caja.append(W.grupo(_("Duración"), _("En minutos, o con dos puntos: 1:30:00."), [
+            texto("filtro_dura_min", _("Duración mínima")), texto("filtro_dura_max", _("Duración máxima"))]))
+        self.caja.append(W.grupo(_("Tamaño"), _("En MB, o con su letra: 500K, 1,5G. Suele ser aproximado."), [
+            texto("filtro_pesa_min", _("Tamaño mínimo")), texto("filtro_pesa_max", _("Tamaño máximo"))]))
+        self.caja.append(W.grupo(filas=[W.fila_segmentos(
+            self.aj, "filtro_sin_dato", _("Si la web no da la fecha, la duración o el tamaño"),
+            [("bajar", _("Bajarlo")), ("descartar", _("Descartarlo"))])]))
+        self.caja.append(W.grupo(_("Edad"), _("Descarta los vídeos marcados para más edad. Muchas webs no lo indican."), [
+            texto("filtro_edad", _("Edad de quien lo va a ver"))]))
+        repetido = W.fila_interruptor(self.aj, "parar_en_repetido", _("Parar al llegar a uno que ya tienes"),
+                                      _("Necesita «No repetir los ya descargados», en «Listas»"))
+        self.app.solo_si("no_repetir", True, repetido, ocultar=False)
+        self.caja.append(W.grupo(_("Cuándo parar"), filas=[
+            texto("maximo_videos", _("Bajar como mucho, en vídeos")), repetido]))
+        g = W.grupo(filas=[])
+        g.set_header_suffix(W.boton(_("Quitar los filtros"), self._quitar))
+        self.caja.append(g)
+
+    def _quitar(self):
+        for clave in opciones.DE_FILTROS:
+            self.aj[clave] = config.INICIALES[clave]
+
+
+class Directos(Pagina):
+    clave, icono = "directos", "media-record-symbolic"
+    titulo, descripcion = _("Directos"), _("Graba emisiones en directo. Se paran con «Parar y guardar», en «Descargas».")
+
+    def crear(self):
+        self.caja.append(W.grupo(filas=[
+            W.fila_segmentos(self.aj, "directos", _("Si un vídeo es un directo"),
+                             [("si", _("Grabarlo")), ("no", _("Descartarlo"))])]))
+        g = W.grupo(_("Al grabar"), filas=[
+            W.fila_interruptor(self.aj, "directo_principio", _("Desde el principio"),
+                               _("Experimental. Solo en YouTube, Twitch, TVer, mellow-fan y WhoWatch")),
+            W.fila_interruptor(self.aj, "directo_esperar", _("Esperar si aún no ha empezado"),
+                               _("Vuelve a mirar cada minuto, o a la hora anunciada. La cola espera también"))])
+        self.caja.append(g)
+        self.app.solo_si("directos", "si", g, ocultar=False)
+        self.caja.append(W.etiqueta(
+            _("Los directos los graba ffmpeg. Si llevan tus cookies o claves, quien use este mismo equipo podría verlas "
+              "mientras se graba: Perseida te pregunta antes. No se pueden grabar con un proxy que no sea HTTP."),
+            "caption", "dim-label"))
+
+
+class Webs(Pagina):
+    clave, icono = "webs", "web-browser-symbolic"
+    titulo, descripcion = _("Opciones por web"), _("Ajustes que solo entiende una web. Déjalos como están si todo va bien.")
+
+    def crear(self):
+        self.caja.append(W.grupo("YouTube", filas=[
+            W.fila_texto(self.aj, "yt_idioma", _("Idioma del título y la descripción, por ejemplo: es")),
+            W.fila_desplegable(self.aj, "yt_cliente", _("Presentarse como"), [
+                ("", _("Automático")), *((c, c) for c in config.OPCIONES["yt_cliente"] if c)],
+                _("Prueba otro si un vídeo falla"))]))
+        self.caja.append(W.grupo("X (Twitter)", filas=[
+            W.fila_desplegable(self.aj, "x_via", _("Cómo se leen los mensajes"), [
+                ("", _("Automático")), *((c, c) for c in config.OPCIONES["x_via"] if c)],
+                _("Sin efecto con la sesión iniciada"))]))
+        self.caja.append(W.grupo(
+            _("Otras webs"), _("Separa varias con espacios. Las claves, como «po_token», no se guardan al cerrar."),
+            [W.fila_texto(self.aj, "web_otras", _("web:opción=valor, por ejemplo: vimeo:client=web"))]))
+        enlace = Gtk.LinkButton(uri="https://github.com/yt-dlp/yt-dlp#extractor-arguments",
+                                label=_("Lista de opciones, en inglés"), halign=Gtk.Align.START)
+        self.caja.append(enlace)
 
 
 class Archivos(Pagina):
@@ -575,6 +662,11 @@ class Red(Pagina):
              W.fila_segmentos(self.aj, "ip", _("Tipo de dirección"), [("", _("Cualquiera")), ("4", "IPv4"), ("6", "IPv6")]),
              W.fila_texto(self.aj, "direccion_origen", _("Dirección IP de este equipo que se usa")),
              W.fila_texto(self.aj, "tiempo_maximo", _("Tiempo máximo de espera, en segundos"))]))
+        self.caja.append(W.grupo(
+            _("Países"), _("Cambia un dato de la petición, no tu dirección de internet: solo engaña a algunas webs."),
+            [W.fila_desplegable(self.aj, "pais", _("Decir que estás en"), [
+                ("", _("Automático")), ("never", _("Nunca otro país")), *config.PAISES.items()]),
+             W.fila_texto(self.aj, "geo_proxy", _("Proxy solo para comprobar el país"))]))
         self.caja.append(W.grupo(_("Velocidad"), filas=[
             W.fila_texto(self.aj, "limite", _("Velocidad máxima por segundo: 500K o 4,2M")),
             W.fila_texto(self.aj, "fragmentos", _("Fragmentos a la vez, de 1 a 99"))]))
@@ -678,6 +770,7 @@ class YtDlp(Pagina):
 
 PAGINAS = [
     (_("Descargar"), (Inicio, Descargas)),
-    (_("Ajustes de descarga"), (Formato, Cortes, SponsorBlock, Subtitulos, Listas, Archivos, Cuentas, Red, Adicionales)),
+    (_("Ajustes de descarga"), (Formato, Cortes, SponsorBlock, Subtitulos, Listas, Filtros, Directos,
+                                  Archivos, Cuentas, Red, Webs, Adicionales)),
     (_("Sistema"), (YtDlp,)),
 ]

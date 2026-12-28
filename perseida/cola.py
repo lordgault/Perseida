@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Cola de descargas: una en marcha y las demás en espera. Recuerda la lista al cerrar."""
 
+import re
 from pathlib import Path
 
-from . import archivos, config, motor, opciones
+from . import archivos, config, cortes, motor, opciones
 from .i18n import _
 
 ESPERA, CURSO, TERMINADA, ERROR, CANCELADA, OMITIDA = "espera", "curso", "terminada", "error", "cancelada", "omitida"
@@ -12,10 +13,14 @@ MAXIMO = 200     # descargas acabadas que se recuerdan
 
 
 class Descarga:
-    """argumentos: los de opciones.argumentos(). credenciales: las de opciones.credenciales(), que no se guardan."""
-    GUARDADO = ("titulo", "enlace", "argumentos", "resumen", "estado", "archivos", "mensaje", "detalle", "trabajo")
+    """argumentos: los de opciones.argumentos(). credenciales: las de opciones.credenciales(), que no se guardan.
+    tramos: los de opciones.tramos(); exacto: cortarlos en el punto justo.
+    directo: el usuario ha dado permiso para grabarlo con sus cookies o claves."""
+    GUARDADO = ("titulo", "enlace", "argumentos", "resumen", "estado", "archivos", "mensaje", "detalle", "trabajo",
+                "tramos", "exacto", "directo")
 
-    def __init__(self, titulo, enlace, argumentos, resumen, credenciales=()):
+    def __init__(self, titulo, enlace, argumentos, resumen, credenciales=(), tramos=(), exacto=False, directo=False):
+        self.tramos, self.exacto, self.directo = [tuple(t) for t in tramos], exacto, directo
         self.titulo, self.enlace, self.argumentos, self.resumen = titulo, enlace, argumentos, resumen
         self.credenciales = list(credenciales)
         self.recuperada = False     # viene del disco, así que ha perdido sus credenciales
@@ -28,7 +33,9 @@ class Descarga:
     def reiniciar(self):
         self.fraccion = None        # None: no se sabe cuánto falta
         self.velocidad = self.quedan = None
-        self.fase = _("Preparando")
+        self.fase = _("Esperando a que empiece") if "--wait-for-video" in self.argumentos else _("Preparando")
+        self.en_directo = False     # se está grabando: se puede parar y guardar
+        self.entero = None          # el vídeo del que se sacan los tramos
         self.sin_mover = ""         # el error al llevar un archivo a su carpeta
         self.parte = ""             # «2 de 12: título», en las listas
 
@@ -57,6 +64,17 @@ class Descarga:
     def carpeta(self):
         return self.destino / self.trabajo if self.destino else None
 
+    @property
+    def sin_red(self):
+        """Si ffmpeg no puede conectarse en esta descarga."""
+        return opciones.ffmpeg_sin_red(self.argumentos) or (
+            not self.directo and opciones.con_identidad(self.argumentos, self.credenciales))
+
+    @property
+    def sin_sponsorblock(self):
+        """Con cabeceras de identificación no se usa."""
+        return opciones.lleva_cabeceras(self.credenciales) and opciones.usa_sponsorblock(self.argumentos)
+
     def para_ytdlp(self):
         """Los argumentos, con la carpeta de trabajo en lugar de la de destino."""
         a = list(self.argumentos)
@@ -66,6 +84,10 @@ class Descarga:
                 if x in opciones.PROPIAS and a[i - 1] == "-o":
                     clase, dos_puntos, nombre = x.rpartition("chapter:")
                     a[i] = clase + dos_puntos + archivos.SUBCARPETA + nombre
+        if self.sin_red:
+            a = opciones.con_filtro(a, [opciones.SIN_DIRECTOS])
+        if self.sin_sponsorblock:
+            a.append("--no-sponsorblock")
         return a + self.credenciales
 
     def limpiar(self):
@@ -75,7 +97,10 @@ class Descarga:
 
     @classmethod
     def de_json(cls, d):
-        x = cls(str(d["titulo"]), str(d["enlace"]), _sin_seguimiento([str(a) for a in d["argumentos"]]), str(d["resumen"]))
+        argumentos, tramos, exacto = _tramos_antiguos(_sin_seguimiento([str(a) for a in d["argumentos"]]))
+        tramos = tramos or [(float(a), None if b is None else float(b)) for a, b in d.get("tramos") or []]
+        x = cls(str(d["titulo"]), str(d["enlace"]), argumentos, str(d["resumen"]), (), tramos,
+                exacto or d.get("exacto") is True, d.get("directo") is True)
         x.recuperada = True
         if archivos.NOMBRE.fullmatch(str(d.get("trabajo"))):
             x.trabajo = d["trabajo"]
@@ -97,6 +122,24 @@ def _sin_seguimiento(argumentos):
         if not es[0] and not (es[1] and a in ("--progress-template", "--print")):
             salida.append(a)
     return salida
+
+
+def _tramos_antiguos(argumentos):
+    """Las descargas que guardó la 0.3 llevaban los tramos entre las opciones. (argumentos, tramos, exacto)."""
+    forma = re.compile(r"\*(\d+\.\d{3})-(inf|\d+\.\d{3})")
+    salida, tramos, i = [], [], 0
+    while i < len(argumentos):
+        m = argumentos[i] == "--download-sections" and i + 1 < len(argumentos) and forma.fullmatch(argumentos[i + 1])
+        if m:
+            tramos.append((float(m[1]), None if m[2] == "inf" else float(m[2])))
+            i += 2
+        else:
+            salida.append(argumentos[i])
+            i += 1
+    if not tramos:
+        return argumentos, [], False
+    exacto = "--force-keyframes-at-cuts" in salida
+    return [a.replace(opciones.TRAMO, "") for a in salida if a != "--force-keyframes-at-cuts"], tramos, exacto
 
 
 class Cola:
@@ -150,7 +193,17 @@ class Cola:
             self._cambia_lista()
         elif d.estado == CURSO and self._proceso:
             d.fase = _("Cancelando")
-            self._proceso.cancelar()
+            if d.en_directo:        # si se lo pide por las buenas, yt-dlp guarda lo grabado
+                self._proceso.matar()
+            else:
+                self._proceso.cancelar()
+            self._al_cambiar(d)
+
+    def parar(self, d):
+        """Deja de grabar un directo y guarda lo que haya."""
+        if d.estado == CURSO and isinstance(self._proceso, motor.Proceso) and not self._proceso.cancelado:
+            d.fase = _("Parando")
+            self._proceso.parar()
             self._al_cambiar(d)
 
     def reintentar(self, d):
@@ -193,7 +246,7 @@ class Cola:
             if d.destino:
                 archivos.crear(d.carpeta, d.destino)
             self._proceso = motor.descargar(d.para_ytdlp(), d.enlace, self._despachar,
-                                            lambda c, x: self._dato(d, c, x), lambda c, e: self._fin(d, c, e))
+                                            lambda c, x: self._dato(d, c, x), lambda c, e: self._bajada(d, c, e), d.sin_red)
         except OSError as e:
             d.estado, d.mensaje, d.detalle = ERROR, _("No se ha podido empezar la descarga"), str(e)
             self._cambia_lista()
@@ -211,12 +264,17 @@ class Cola:
             return ruta
 
     def _dato(self, d, clase, datos):
-        if clase == motor.ARCHIVO:      # aunque se esté cancelando: ese ya está entero
+        if clase == motor.ARCHIVO and d.tramos:
+            d.entero = datos
+        elif clase == motor.ARCHIVO:    # aunque se esté cancelando: ese ya está entero
             ruta = self._entregar(d, datos)
             if ruta not in d.archivos:
                 d.archivos.append(ruta)
         elif self._proceso.cancelado:
             return
+        elif clase == motor.PROGRESO and d.en_directo:
+            d.fraccion = d.velocidad = d.quedan = None
+            d.fase = _("Parando") if self._proceso.parado else _("Grabando el directo")
         elif clase == motor.PROGRESO:
             p = datos.get("p") or {}
             total = p.get("total_bytes") or p.get("total_bytes_estimate")
@@ -232,15 +290,51 @@ class Cola:
                       "SplitChapters": _("Separando los capítulos")}.get(
                 datos.get("postprocessor"), _("Preparando el archivo"))
         elif clase == motor.VIDEO:
+            d.en_directo = datos.get("is_live") is True
+            if d.en_directo:        # ffmpeg no cuenta por dónde va
+                d.fase = _("Grabando el directo")
             if datos.get("playlist_autonumber"):
                 d.parte = _("{n} de {total}: {titulo}").format(
                     n=datos["playlist_autonumber"], total=datos.get("n_entries") or "?", titulo=motor.texto_limpio(datos.get("title") or ""))
         self._al_cambiar(d)
 
-    def _fin(self, d, codigo, errores):
+    def _bajada(self, d, codigo, errores):
+        """yt-dlp ha acabado. Falta sacar los tramos, si los hay, o arreglar un directo que se ha parado."""
+        p = self._proceso
+        if codigo == 101 and not any(li.startswith("ERROR") for li in errores.splitlines()):
+            codigo = 0              # ha parado por un filtro o por el máximo de vídeos
+        directo, d.en_directo = d.en_directo, False
+        preparar = None
+        if not p.cancelado and p.parado and codigo and d.destino:
+            preparar, d.fase = lambda: cortes.rescate(d.carpeta, d.argumentos), _("Guardando lo grabado")
+        elif not p.cancelado and codigo == 0 and d.tramos and d.entero and d.destino:
+            preparar, d.fase = lambda: cortes.ordenes(d.entero, d.tramos, d.exacto, d.carpeta), _("Cortando")
+        if not preparar:
+            self._fin(d, codigo, errores)
+            if directo and d.estado == CANCELADA:
+                d.mensaje = _("Cancelada, sin guardar lo grabado")
+                self._cambia_lista()
+            return
+        d.fraccion = d.velocidad = d.quedan = None
+
+        def avance(fraccion):
+            d.fraccion = fraccion
+            self._al_cambiar(d)
+
+        def fin(codigo, fallos, hechos):
+            if not codigo and not self._proceso.cancelado:
+                for ruta in hechos:
+                    d.archivos.append(self._entregar(d, ruta))
+                if not hechos:
+                    codigo, fallos = 1, fallos or errores or _("No ha salido ningún archivo")
+            self._fin(d, codigo, fallos, True)
+        self._proceso = cortes.Taller(preparar, self._despachar, avance, fin)
+        self._al_cambiar(d)
+
+    def _fin(self, d, codigo, errores, cortada=False):
         cancelado = self._proceso.cancelado
         self._proceso = None
-        if d.destino and codigo == 0 and not cancelado:
+        if d.destino and codigo == 0 and not cancelado and not cortada:
             try:
                 d.archivos += archivos.recoger(d.carpeta, d.destino)
             except OSError as e:
@@ -256,8 +350,14 @@ class Cola:
             d.mensaje = _("SponsorBlock no ha respondido: se ha guardado sin cortes ni marcas")
         elif codigo == 0 and d.archivos:
             d.estado = TERMINADA
+            if d.sin_sponsorblock:
+                d.mensaje = _("sin SponsorBlock, porque lleva cabeceras con clave")
+        elif codigo == 0 and d.sin_red:
+            d.estado = OMITIDA
+            d.mensaje = _("No se ha bajado nada: ya lo tenías, lo descartan tus filtros o es un directo, "
+                          "que con tus claves o tu proxy no se graba sin analizarlo antes")
         elif codigo == 0:
-            d.estado, d.mensaje = OMITIDA, _("No se ha bajado nada: ya lo habías descargado o lo descartan tus opciones")
+            d.estado, d.mensaje = OMITIDA, _("No se ha bajado nada: ya lo habías descargado o lo descartan tus filtros")
         else:
             d.estado, d.mensaje, d.detalle = ERROR, motor.explicar(errores), errores
             if d.archivos:

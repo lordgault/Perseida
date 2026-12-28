@@ -49,6 +49,34 @@ def ffmpeg():
     return str(incluido) if incluido.is_file() else shutil.which("ffmpeg")
 
 
+def ffprobe():
+    incluido = PIEZAS / "ffprobe"
+    return str(incluido) if incluido.is_file() else shutil.which("ffprobe") or "ffprobe"
+
+
+# Deja a ffmpeg trabajar solo con archivos del equipo.
+SIN_RED = """#!/bin/sh
+for a in "$@"; do
+  case "$a" in
+    [Hh][Tt][Tt][Pp]://*|[Hh][Tt][Tt][Pp][Ss]://*|[Ff][Tt][Pp]://*|[Ff][Tt][Pp][Ss]://*|[Rr][Tt][Mm][Pp]*://*|[Rr][Tt][Ss][Pp]*://*|[Mm][Mm][Ss]*://*)
+      echo "ERROR: ffmpeg-sin-red" >&2; exit 1;;
+  esac
+done
+exec "$PERSEIDA_FFMPEG" "$@"
+"""
+
+
+def _poner_ffmpeg_sin_red(carpeta):
+    guion = Path(carpeta) / "ffmpeg"
+    guion.write_text(SIN_RED, encoding="utf-8")
+    guion.chmod(0o700)
+    probe = ffprobe()
+    if os.path.isabs(probe):
+        (Path(carpeta) / "ffprobe").symlink_to(probe)
+    # «native»: las listas de trozos las baja yt-dlp siempre que sabe.
+    return ["--ffmpeg-location", str(carpeta), "--downloader", "m3u8:native"]
+
+
 def incluida(ruta):
     """Si ese programa viene con la aplicación, y no del sistema."""
     return PIEZAS in Path(ruta).parents
@@ -81,6 +109,7 @@ def entorno():
     env["PYTHONPATH"] = os.pathsep.join(str(p) for p in sorted(PIEZAS.glob("*.whl")))
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8:surrogateescape"
+    env["PERSEIDA_FFMPEG"] = ffmpeg() or "ffmpeg"
     if env.get("FLATPAK_ID"):       # aquí busca yt-dlp los navegadores, que están fuera del Flatpak
         env["XDG_CONFIG_HOME"] = env.get("HOST_XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return env
@@ -109,7 +138,7 @@ class Proceso:
         self._despachar = despachar
         self._al_linea = al_linea
         self._al_acabar = al_acabar
-        self.cancelado = False
+        self.cancelado = self.parado = False
         self._errores = deque(maxlen=60)
         # Un enlace que empiece por «-» solo puede ir detrás de «--», y eso exige ponerlo en la orden.
         suelto = ["--", enlace] if enlace.startswith("-") else []
@@ -150,13 +179,25 @@ class Proceso:
             except ProcessLookupError:
                 pass
 
+    def parar(self):
+        """Para un directo: yt-dlp le pide a ffmpeg que cierre bien el archivo. Si a los 20 segundos sigue, lo cierra."""
+        if self.parado:
+            return
+        self.parado = True
+        if self._p.poll() is None:
+            self._p.send_signal(signal.SIGINT)      # solo a yt-dlp
+        self._matar_en(20)
+
+    def _matar_en(self, segundos):
+        reloj = threading.Timer(segundos, self._senal, [signal.SIGKILL])
+        reloj.daemon = True
+        reloj.start()
+
     def cancelar(self):
         """Pide a yt-dlp que pare y, si a los 5 segundos sigue, lo cierra."""
         self.cancelado = True
         self._senal(signal.SIGINT)
-        reloj = threading.Timer(5, self._senal, [signal.SIGKILL])
-        reloj.daemon = True
-        reloj.start()
+        self._matar_en(5)
 
     def matar(self):
         self.cancelado = True
@@ -186,7 +227,7 @@ def resumir(info):
     """Lo que usa la ventana de la respuesta de yt-dlp."""
     if not isinstance(info, dict):
         return None
-    r = _textos(info, "_type", "title", "uploader", "channel", "upload_date", "thumbnail")
+    r = _textos(info, "_type", "title", "uploader", "channel", "upload_date", "thumbnail", "live_status")
     r["duration"] = _numero(info.get("duration"))
     if isinstance(info.get("entries"), list):
         r["entries"] = [{**_textos(v, "title", "url"), "duration": _numero(v.get("duration"))}
@@ -200,13 +241,19 @@ def resumir(info):
     return r
 
 
-def _copiar_cookies(argumentos):
-    """yt-dlp escribe en el archivo de cookies: se le da una copia. Devuelve (argumentos, carpeta que borrar)."""
-    if "--cookies" not in argumentos[:-1]:
+def _temporal(argumentos, sin_red=False):
+    """yt-dlp escribe en el archivo de cookies: se le da una copia. sin_red: que ffmpeg no se conecte a ningún sitio.
+    Devuelve (argumentos, carpeta que borrar)."""
+    con_cookies = "--cookies" in argumentos[:-1]
+    if not con_cookies and not sin_red:
         return argumentos, None
-    i = argumentos.index("--cookies") + 1
     carpeta = tempfile.mkdtemp(prefix="cookies-", dir=config.carpeta_privada(config.carpeta_cache()))
     try:
+        if sin_red:
+            argumentos = [*argumentos, *_poner_ffmpeg_sin_red(carpeta)]
+        if not con_cookies:
+            return argumentos, carpeta
+        i = argumentos.index("--cookies") + 1
         shutil.copyfile(argumentos[i], Path(carpeta) / "cookies.txt")
     except OSError:
         shutil.rmtree(carpeta, ignore_errors=True)
@@ -229,7 +276,7 @@ def analizar(argumentos, enlace, despachar, al_acabar):
                 break
         al_acabar(info, errores)
 
-    argumentos, carpeta = _copiar_cookies(argumentos)
+    argumentos, carpeta = _temporal(argumentos)
     return Proceso([*argumentos, "-J", "--flat-playlist"], enlace, despachar, lineas.append, fin, carpeta=carpeta)
 
 
@@ -304,7 +351,7 @@ def seguimiento(marca):
         "--progress-template", "download:" + marca + PROGRESO +
         '{"p":%(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate,speed,eta})j,"i":%(info.{vcodec})j}',
         "--progress-template", "postprocess:" + marca + PROCESO + "%(progress.{status,postprocessor})j",
-        "--print", "before_dl:" + marca + VIDEO + "%(.{title,playlist_autonumber,n_entries})j",
+        "--print", "before_dl:" + marca + VIDEO + "%(.{title,playlist_autonumber,n_entries,is_live})j",
         "--print", "after_move:" + marca + ARCHIVO + "%(filepath)j",
     ]
 
@@ -322,8 +369,8 @@ def interpretar(linea, marca):
     return None, None
 
 
-def descargar(argumentos, enlace, despachar, al_dato, al_acabar):
-    """al_dato(clase, datos): ver seguimiento()."""
+def descargar(argumentos, enlace, despachar, al_dato, al_acabar, sin_red=False):
+    """al_dato(clase, datos): ver seguimiento(). sin_red: que ffmpeg no se conecte a ningún sitio."""
     marca = secrets.token_hex(12)
 
     def linea(li):
@@ -331,12 +378,15 @@ def descargar(argumentos, enlace, despachar, al_dato, al_acabar):
         if clase:
             al_dato(clase, datos)
 
-    argumentos, carpeta = _copiar_cookies(argumentos)
+    argumentos, carpeta = _temporal(argumentos, sin_red)
     return Proceso([*seguimiento(marca), *argumentos], enlace, despachar, linea, al_acabar, marca, carpeta)
 
 
 # Errores frecuentes, en el orden en que se buscan. El texto original se ve en «Ver detalle».
 ERRORES = [
+    (r"ffmpeg-sin-red", _("Este vídeo solo se puede bajar con ffmpeg, y con claves o con este proxy no se permite")),
+    (r"live event will begin|[Pp]remieres in|not started|is upcoming",
+     _("El directo todavía no ha empezado. Puedes esperarlo desde la página «Directos»")),
     (r"is not a valid URL|Unsupported URL", _("yt-dlp no reconoce este enlace")),
     (r"DRM", _("El vídeo tiene protección anticopia (DRM) y no se puede descargar")),
     (r"Sign in to confirm you.re not a bot", _("La web pide iniciar sesión para comprobar que no eres un robot")),

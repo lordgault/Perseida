@@ -15,15 +15,18 @@ Descarga solo contenido que tengas derecho a guardar.
 ## Qué hace
 
 - Descarga vídeo en MP4, MKV, WebM o MOV, con la resolución que elijas, o solo el audio en MP3, AAC, M4A, Opus, FLAC, WAV o el formato original.
-- Baja solo los capítulos o los tramos que quieras, o guarda cada capítulo por separado.
+- Baja solo los capítulos o los tramos que quieras, o guarda cada capítulo por separado. Para eso baja el vídeo entero y lo corta en tu equipo.
 - Quita o marca los patrocinios y otros fragmentos de los vídeos de YouTube con [SponsorBlock](https://sponsor.ajay.app). De inicio está apagado.
 - Descarga listas enteras o los vídeos que marques, y recuerda los que ya tienes.
+- Filtra por título, fecha, duración, tamaño o edad, y puede parar al llegar a un número de vídeos o a uno que ya tengas.
+- Graba directos. Si lo paras, guarda lo grabado hasta ese momento.
 - Guarda subtítulos, carátula, capítulos y datos del vídeo.
 - Pone las descargas en cola. Si cancelas una, al reintentarla sigue por donde iba.
 - Guarda los vídeos en tu carpeta Vídeos y los audios en Música. Puedes cambiar las dos.
 - Avisa cuando sale una versión nueva de yt-dlp y la instala con un botón. Si falla, puedes volver a una anterior. Antes de usar una versión comprueba su firma.
 - Usa las cookies de tu navegador, un archivo de cookies o un usuario y contraseña para los vídeos que piden iniciar sesión. Las contraseñas no se guardan.
-- Permite poner un proxy, limitar la velocidad y elegir los reintentos y las pausas.
+- Permite poner un proxy, limitar la velocidad y elegir los reintentos, las pausas y el país que se dice a la web.
+- Tiene opciones propias para YouTube, X y otras webs.
 - No sustituye los archivos que ya tengas: si el nombre existe, añade « (2)».
 - Admite cualquier otra opción de yt-dlp escrita a mano, y enseña la orden equivalente en la terminal.
 
@@ -36,7 +39,7 @@ Descarga el archivo de la [última versión](https://github.com/lordgault/Persei
 ### .deb (Ubuntu 26.04)
 
 ```
-sudo apt install ./perseida_0.3_amd64.deb
+sudo apt install ./perseida_0.4_amd64.deb
 ```
 
 Usa el ffmpeg de Ubuntu, que se instala solo si falta. Para quitarla: `sudo apt remove perseida`.
@@ -44,7 +47,7 @@ Usa el ffmpeg de Ubuntu, que se instala solo si falta. Para quitarla: `sudo apt 
 ### Flatpak
 
 ```
-flatpak install perseida-0.3-x86_64.flatpak
+flatpak install perseida-0.4-x86_64.flatpak
 ```
 
 Necesita GNOME 51, que Flatpak descarga de Flathub si no lo tienes. Tiene permiso para usar internet y para escribir en tu carpeta personal y en otros discos (`/media`, `/run/media` y `/mnt`), para poder guardar donde elijas.
@@ -52,8 +55,8 @@ Necesita GNOME 51, que Flatpak descarga de Flathub si no lo tienes. Tiene permis
 ### AppImage
 
 ```
-chmod +x perseida-0.3-x86_64.AppImage
-./perseida-0.3-x86_64.AppImage
+chmod +x perseida-0.4-x86_64.AppImage
+./perseida-0.4-x86_64.AppImage
 ```
 
 Usa Python 3.11, GTK 4 y libadwaita 1.5, o posteriores, de tu sistema. Si te faltan, instala `python3-gi`, `gir1.2-gtk-4.0` y `gir1.2-adw-1` (Ubuntu y Debian) o `python3-gobject`, `gtk4` y `libadwaita` (Fedora), o usa el Flatpak.
@@ -67,15 +70,14 @@ Además de conectarse a las webs de las que descargas, Perseida consulta en pypi
 - YouTube no admite usuario y contraseña: hay que usar cookies.
 - Leer las de Firefox funciona sin nada más. Chrome, Chromium y parecidos las guardan cifradas: en el `.deb` se instala `python3-secretstorage` para abrirlas; en el Flatpak pueden no leerse.
 - El usuario y la contraseña solo se envían con los enlaces de la web que indiques, y se olvidan al cerrar.
-- Es más seguro usar cookies que escribir claves en cabeceras. Si compartes el equipo con otras personas, evita usar tus cuentas para descargar directos.
+- Es más seguro usar cookies que escribir claves en cabeceras. Si compartes el equipo con otras personas, evita usar tus cuentas para grabar directos: Perseida pide permiso antes.
 
 ## Hoja de ruta
 
-La 0.3 tiene controles para lo de uso diario, las cuentas, la red, los cortes y la conversión. Las demás opciones de yt-dlp ya se pueden usar escritas a mano en «Opciones adicionales», y las próximas versiones les irán poniendo controles propios. El plan no tiene fechas y puede cambiar.
+La 0.4 tiene controles para lo de uso diario, las cuentas, la red, los cortes, la conversión, los filtros y los directos. Las demás opciones de yt-dlp ya se pueden usar escritas a mano en «Opciones adicionales». El plan no tiene fechas y puede cambiar.
 
 | Versión | Qué añade |
 |---|---|
-| 0.4 | Filtros por fecha, tamaño o texto. Directos, restricciones por país y opciones propias de cada web. |
 | 1.0 | Repaso de todas las opciones de yt-dlp, una por una, para que no falte ninguna. |
 
 ## Para desarrolladores
@@ -155,15 +157,18 @@ Only download content you have the right to keep.
 ### What it does
 
 - Downloads video in MP4, MKV, WebM or MOV at the resolution you choose, or audio only in MP3, AAC, M4A, Opus, FLAC, WAV or the original format.
-- Downloads only the chapters or sections you want, or saves each chapter separately.
+- Downloads only the chapters or sections you want, or saves each chapter separately. To do so it downloads the whole video and cuts it on your computer.
 - Removes or marks sponsors and other segments in YouTube videos with [SponsorBlock](https://sponsor.ajay.app). It is off by default.
 - Downloads whole playlists or the videos you select, and remembers the ones you already have.
+- Filters by title, date, length, size or age, and can stop after a number of videos or at one you already have.
+- Records live streams. If you stop one, it saves what was recorded up to then.
 - Saves subtitles, cover art, chapters and video details.
 - Queues downloads. If you cancel one, retrying it picks up where it left off.
 - Saves videos in your Videos folder and audio in Music. You can change both.
 - Tells you when a new yt-dlp version is out and installs it with a button. If it fails, you can go back to an earlier one. It checks the signature of each version before using it.
 - Uses your browser's cookies, a cookies file or a username and password for videos that require signing in. Passwords are not saved.
-- Lets you set a proxy, limit the speed and choose retries and pauses.
+- Lets you set a proxy, limit the speed and choose retries, pauses and the country reported to the site.
+- Has specific options for YouTube, X and other sites.
 - Does not replace files you already have: if the name exists, it adds “ (2)”.
 - Accepts any other yt-dlp option typed by hand, and shows the equivalent terminal command.
 
@@ -173,9 +178,9 @@ It includes its own yt-dlp: it does not use or change the one you have installed
 
 Download the file from the [latest release](https://github.com/lordgault/Perseida/releases/latest). All three formats are for 64-bit Intel and AMD processors (x86_64).
 
-- **.deb (Ubuntu 26.04):** `sudo apt install ./perseida_0.3_amd64.deb`. It uses Ubuntu's ffmpeg. To remove it: `sudo apt remove perseida`.
-- **Flatpak:** `flatpak install perseida-0.3-x86_64.flatpak`. It needs GNOME 51, which Flatpak downloads from Flathub if you don't have it. It can use the internet and write to your home folder and other disks (`/media`, `/run/media` and `/mnt`), so you can save wherever you choose.
-- **AppImage:** `chmod +x perseida-0.3-x86_64.AppImage`, then `./perseida-0.3-x86_64.AppImage`. It uses your system's Python 3.11, GTK 4 and libadwaita 1.5, or newer. If you don't have them, use the Flatpak.
+- **.deb (Ubuntu 26.04):** `sudo apt install ./perseida_0.4_amd64.deb`. It uses Ubuntu's ffmpeg. To remove it: `sudo apt remove perseida`.
+- **Flatpak:** `flatpak install perseida-0.4-x86_64.flatpak`. It needs GNOME 51, which Flatpak downloads from Flathub if you don't have it. It can use the internet and write to your home folder and other disks (`/media`, `/run/media` and `/mnt`), so you can save wherever you choose.
+- **AppImage:** `chmod +x perseida-0.4-x86_64.AppImage`, then `./perseida-0.4-x86_64.AppImage`. It uses your system's Python 3.11, GTK 4 and libadwaita 1.5, or newer. If you don't have them, use the Flatpak.
 
 ### Connections
 
@@ -186,15 +191,14 @@ Besides the sites you download from, Perseida asks pypi.org whether there is a n
 - YouTube does not accept a username and password: use cookies.
 - Firefox cookies work out of the box. Chrome, Chromium and similar browsers encrypt theirs: the `.deb` installs `python3-secretstorage` to open them; the Flatpak may not be able to read them.
 - Your username and password are only sent with links to the site you name, and are forgotten on closing.
-- Cookies are safer than typing keys into headers. If you share your computer with other people, avoid using your accounts to download live streams.
+- Cookies are safer than typing keys into headers. If you share your computer with other people, avoid using your accounts to record live streams: Perseida asks for permission first.
 
 ### Roadmap
 
-Version 0.3 has controls for everyday use, accounts, the network, cuts and conversion. All other yt-dlp options can already be typed by hand under “Additional options”, and coming versions will give them their own controls. The plan has no dates and may change.
+Version 0.4 has controls for everyday use, accounts, the network, cuts, conversion, filters and live streams. All other yt-dlp options can already be typed by hand under “Additional options”. The plan has no dates and may change.
 
 | Version | What it adds |
 |---|---|
-| 0.4 | Filters by date, size or text. Live streams, country restrictions and site-specific options. |
 | 1.0 | A review of every yt-dlp option, one by one, so that none is missing. |
 
 ### License

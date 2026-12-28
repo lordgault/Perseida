@@ -4,6 +4,7 @@
 Opciones comprobadas en la documentación de yt-dlp 2026.12.12.
 """
 
+import datetime
 import re
 import shlex
 from urllib.parse import urlsplit
@@ -19,9 +20,9 @@ PLANTILLAS = {
     "id": "%(title).150B [%(id).30B].%(ext)s",
 }
 EXTENSION = ".%(ext)s"
-# Lo que se añade al nombre de un tramo, para que dos del mismo vídeo no se llamen igual: « 00.01.20-00.03.45».
+# Lo que se añadía al nombre de un tramo hasta la 0.3. Ahora lo pone cortes.nombre().
 TRAMO = " %(section_start>%H.%M.%S)s-%(section_end>%H.%M.%S|)s"
-# Y al de cada capítulo, cuando se guardan además por separado: « - 001 Introducción».
+# Lo que se añade al de cada capítulo, cuando se guardan además por separado: « - 001 Introducción».
 CAPITULO = " - %(section_number)03d %(section_title).50B"
 
 
@@ -30,7 +31,7 @@ def con_sufijo(plantilla, sufijo):
 
 
 # Todas las que puede poner la aplicación.
-PROPIAS = {con_sufijo(p, s) for p in PLANTILLAS.values() for s in ("", TRAMO)} | {
+PROPIAS = {con_sufijo(p, "") for p in PLANTILLAS.values()} | {
     "chapter:" + con_sufijo(p, CAPITULO) for p in PLANTILLAS.values()}
 
 
@@ -140,9 +141,52 @@ def _proxys(partes, cambiar):
     return salida
 
 
+# Los que identifican al usuario, dentro de --extractor-args.
+ARGUMENTOS_SECRETOS = ("po_token", "refresh_token", "api_key", "hls_key", "visitor_data", "data_sync_id", "device_id",
+                       "innertube_key", "client_id", "app_info", "profile_id")
+
+
+def _web_limpia(valor, cambiar):
+    """«web:a=1;po_token=X» con cambiar(«po_token=X») en lugar de lo secreto; None quita ese argumento."""
+    web, dos_puntos, resto = valor.partition(":")
+    salida = []
+    for trozo in resto.split(";"):
+        secreto = trozo.partition("=")[0].strip().lower().replace("-", "_") in ARGUMENTOS_SECRETOS
+        trozo = cambiar(trozo) if secreto else trozo
+        if trozo is not None:
+            salida.append(trozo)
+    return web + dos_puntos + ";".join(salida) if any(salida) else ""
+
+
+def _valores(partes, opciones, cambiar):
+    """Aplica una función al valor de cada una de esas opciones. Si devuelve vacío, se quita la opción."""
+    salida, i = [], 0
+    while i < len(partes):
+        parte = partes[i]
+        i += 1
+        if not _es(parte, opciones):
+            salida.append(parte)
+            continue
+        nombre, igual, valor = parte.partition("=")
+        if igual:
+            valor = cambiar(valor)
+            salida += [f"{nombre}={valor}"] if valor else []
+        elif i < len(partes):
+            valor = cambiar(partes[i])
+            i += 1
+            salida += [parte, valor] if valor else []
+        else:
+            salida.append(parte)
+    return salida
+
+
+def _webs(partes, cambiar):
+    return _valores(partes, ("--extractor-args",), lambda v: _web_limpia(v, cambiar))
+
+
 def sin_secretos(partes):
     """Las opciones que se pueden escribir en el disco."""
-    return _proxys(repartir(partes)[0], proxy_sin_clave)
+    return _webs(_proxys(repartir(partes)[0], proxy_sin_clave), lambda _t: None)
 
 
 def _adicionales_para_guardar(texto):
@@ -154,7 +198,13 @@ def _adicionales_para_guardar(texto):
     return texto if limpias == partes else shlex.join(limpias)
 
 
-config.FILTROS.update(adicionales=_adicionales_para_guardar, proxy=proxy_sin_clave)
+def _webs_para_guardar(texto):
+    limpias = [_web_limpia(v, lambda _t: None) for v in texto.split()]
+    return texto if limpias == texto.split() else " ".join(v for v in limpias if v)
+
+
+config.FILTROS.update(adicionales=_adicionales_para_guardar, proxy=proxy_sin_clave, geo_proxy=proxy_sin_clave,
+                      web_otras=_webs_para_guardar)
 
 
 def _tapar_credenciales(partes):
@@ -330,6 +380,184 @@ def proxy(aj):
     return vistos[-1]
 
 
+# ----- países -----
+def paises(aj):
+    salida = ["--xff", aj["pais"]] if aj["pais"] else []
+    if aj["geo_proxy"].strip():
+        salida += ["--geo-verification-proxy", aj["geo_proxy"].strip()]
+    return salida
+
+
+# ----- opciones de cada web -----
+def webs(aj):
+    """Las de --extractor-args, juntas por web: si se repite, yt-dlp solo hace caso a la última."""
+    por_web = {}
+    idioma = aj["yt_idioma"].strip()
+    if idioma:
+        if not re.fullmatch(r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*", idioma):
+            raise Fallo(_("Revisa «{campo}» en la página «Opciones por web».").format(campo=_("Idioma del título")))
+        por_web["youtube"] = ["lang=" + idioma]
+    if aj["yt_cliente"]:
+        por_web.setdefault("youtube", []).append("player_client=" + aj["yt_cliente"])
+    if aj["x_via"]:
+        por_web["twitter"] = ["api=" + aj["x_via"]]
+    for texto in aj["web_otras"].split():
+        web, dos_puntos, resto = texto.partition(":")
+        if not re.fullmatch(r"\w[\w+.-]*", web) or not dos_puntos or not resto:
+            raise Fallo(_("No se entiende «{texto}». Escríbelo así: web:opción=valor").format(texto=texto))
+        por_web.setdefault(web.lower(), []).append(resto)
+    return [a for web, valores in por_web.items() for a in ("--extractor-args", f"{web}:{';'.join(valores)}")]
+
+
+# ----- filtros -----
+def _fecha(texto):
+    """«31-12-2026» o «2026-12-31» como «20261231»; None si no es una fecha."""
+    m = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})", texto, re.ASCII)
+    if m:
+        a, me, d = m[3], m[2], m[1]
+    else:
+        m = re.fullmatch(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", texto, re.ASCII)
+        a, me, d = m.groups() if m else (0, 0, 0)
+    try:
+        return datetime.date(int(a), int(me), int(d)).strftime("%Y%m%d")
+    except ValueError:
+        return None
+
+
+def _minutos(texto):
+    """«10» son minutos; con dos puntos, como en los tramos. En segundos, o None."""
+    return _segundos(texto) if ":" in texto else float(texto) * 60 if re.fullmatch(NUMERO, texto, re.ASCII) else None
+
+
+def _peso(texto):
+    """«50» son megas; también «500K» o «1,5G»."""
+    m = re.fullmatch(rf"({NUMERO})\s*([KMG]?)B?", texto.replace(",", ".").upper(), re.ASCII)
+    return int(float(m[1]) * {"K": 1e3, "": 1e6, "M": 1e6, "G": 1e9}[m[3]]) if m else None
+
+
+DE_FILTROS = ("filtro_desde", "filtro_hasta", "filtro_dura_min", "filtro_dura_max", "filtro_pesa_min", "filtro_pesa_max",
+              "filtro_titulo", "filtro_sin_titulo", "filtro_edad", "filtro_sin_dato", "parar_en_repetido", "maximo_videos")
+
+
+def hay_filtros(aj):
+    return any(aj[c] != config.INICIALES[c] for c in DE_FILTROS if c != "filtro_sin_dato")
+
+
+def condiciones(aj):
+    """Los filtros de «Filtros» y «Directos» para --match-filters: basta con que se cumpla uno de la lista."""
+    # Con «?», el que no dice ese dato también pasa.
+    igual = "?" if aj["filtro_sin_dato"] == "bajar" else ""
+
+    def leer(clave, funcion, nombre):
+        texto = aj[clave].strip()
+        valor = funcion(texto) if texto else None
+        if texto and valor is None:
+            raise Fallo(_("Revisa «{campo}» en la página «Filtros».").format(campo=nombre))
+        return valor
+
+    def limites(claves, funcion, nombres):
+        a, b = (leer(c, funcion, n) for c, n in zip(claves, nombres))
+        if a is not None and b is not None and a > b:
+            raise Fallo(_("«{uno}» no puede ser mayor que «{otro}» en la página «Filtros».").format(uno=nombres[0], otro=nombres[1]))
+        return [(op, v) for op, v in ((">=", a), ("<=", b)) if v is not None]
+
+    y = [f"upload_date{op}{igual}{v}" for op, v in
+         limites(("filtro_desde", "filtro_hasta"), _fecha, (_("Publicado desde"), _("Publicado hasta")))]
+    y += [f"duration{op}{igual}{v:g}" for op, v in
+          limites(("filtro_dura_min", "filtro_dura_max"), _minutos, (_("Duración mínima"), _("Duración máxima")))]
+    for clave, op in (("filtro_titulo", "~="), ("filtro_sin_titulo", "!~=")):
+        if aj[clave].strip():
+            y.append(f"title{op}(?i){re.escape(aj[clave].strip())}")
+    if aj["filtro_edad"].strip():
+        if not re.fullmatch(r"\d{1,2}", aj["filtro_edad"].strip(), re.ASCII):
+            raise Fallo(_("Revisa «{campo}» en la página «Filtros».").format(campo=_("Edad de quien lo va a ver")))
+        y.append(f"age_limit<=?{int(aj['filtro_edad'])}")
+    if aj["directos"] == "no":
+        y.append(SIN_DIRECTOS)
+    pesos = limites(("filtro_pesa_min", "filtro_pesa_max"), _peso, (_("Tamaño mínimo"), _("Tamaño máximo")))
+    if not pesos:
+        return [" & ".join(y)] if y else []
+    # El tamaño puede venir en cualquiera de los dos campos: con imagen y sonido aparte, la suma está en el segundo.
+    campos = ("filesize", "filesize_approx")
+    if igual:
+        return [" & ".join(y + [f"{c}{op}?{v}" for c in campos for op, v in pesos])]
+    return [" & ".join(y + [f"{c}{op}{'' if c == seguro else '?'}{v}" for c in campos for op, v in pesos]) for seguro in campos]
+
+
+SIN_DIRECTOS = "!is_live"
+
+
+def con_filtro(partes, filtros):
+    """Las opciones, exigiendo además uno de esos filtros. Varios --match-filters sueltos serían «o»."""
+    if not filtros:
+        return list(partes)
+    suyos, salida, i = [], [], 0
+    while i < len(partes):
+        parte = partes[i]
+        i += 1
+        if _es(parte, ("--no-match-filters",)) and len(parte) > 5:
+            suyos = []
+        elif _es(parte, ("--match-filters",)):
+            _nombre, igual, valor = parte.partition("=")
+            if not igual:
+                valor = partes[i] if i < len(partes) else ""
+                i += 1
+            suyos.append(valor)
+        else:
+            salida.append(parte)
+    juntos = [f"{suyo} & {f}" if suyo and suyo != "-" else f for suyo in suyos or [""] for f in filtros]
+    return salida + [a for f in juntos for a in ("--match-filters", f)]
+
+
+# ----- ffmpeg y la red -----
+# yt-dlp encarga a ffmpeg los directos y algunos vídeos. Aquí se decide cuándo se le deja.
+def ffmpeg_sin_red(partes):
+    """Si con esta conexión solo descarga yt-dlp."""
+    vistos = [""]
+    _proxys([p for p in partes if not p.startswith(("--geo", "--cn"))], lambda v: vistos.append(v) or v)
+    este = vistos[-1].strip().lower()
+    return ("://" in este and not este.startswith("http://")) or any(_es(p, ("--source-address",)) for p in partes)
+
+
+def con_identidad(partes, credenciales):
+    """Si la descarga lleva cookies o claves."""
+    return bool(credenciales) or any(_es(p, ("--cookies", "--cookies-from-browser")) for p in partes)
+
+
+def lleva_cabeceras(credenciales):
+    return any(_es(p, ("--add-headers",)) for p in credenciales)
+
+
+def usa_sponsorblock(partes):
+    return any(_es(p, ("--sponsorblock-mark", "--sponsorblock-remove")) for p in partes)
+
+
+def _pide_ffmpeg(partes):
+    """Si a mano se ha pedido que descargue ffmpeg."""
+    vistos = [bool(_es(p, ("--download-sections", "--hls-prefer-ffmpeg"))) for p in partes]
+    _valores(partes, ("--downloader", "--external-downloader"), lambda v: vistos.append("ffmpeg" in v) or v)
+    return any(vistos)
+
+
+def es_directo(info):
+    """También uno que todavía no ha empezado."""
+    return (info or {}).get("live_status") in ("is_live", "is_upcoming")
+
+
+def comprobar(partes, credenciales, info):
+    """Lanza Fallo si no se puede bajar así. Devuelve True si hay que pedir permiso: un directo con cookies o claves."""
+    fuera, identidad = ffmpeg_sin_red(partes), con_identidad(partes, credenciales)
+    if (fuera or identidad) and _pide_ffmpeg(partes):
+        raise Fallo(_("Con cookies, claves o este proxy no se pueden usar «--download-sections» ni ffmpeg para descargar. "
+                      "Los tramos se eligen en la página «Cortes»."))
+    if not es_directo(info):
+        return False
+    if fuera:
+        raise Fallo(_("Los directos solo se pueden grabar sin proxy o con uno HTTP, "
+                      "y sin dirección IP propia en la página «Red»."))
+    return identidad
+
+
 # ----- cortes -----
 def _segundos(texto):
     """«1:02:03», «1:20» u «80.5» en segundos; None si no es un tiempo."""
@@ -377,11 +605,8 @@ def tramos(aj, video=None):
         return []
     if video and "entries" in video:
         raise Fallo(_("Los capítulos y los tramos sueltos son para un solo vídeo, no para una lista."))
-    # Los tramos los baja ffmpeg, que solo sabe usar un proxy HTTP y no elige la dirección de origen.
-    este = proxy(aj)
-    if aj["direccion_origen"].strip() or ("://" in este and not este.lower().startswith("http://")):
-        raise Fallo(_("Los capítulos y los tramos sueltos solo se pueden bajar sin proxy o con uno HTTP, "
-                      "y sin dirección IP propia en la página «Red»."))
+    if es_directo(video):
+        raise Fallo(_("De un directo no se pueden bajar capítulos ni tramos sueltos."))
     if aj["cortes"] == "tramos":
         return leer_tramos(aj["cortes_tramos"], (video or {}).get("duration"))
     capitulos = (video or {}).get("chapters") or []
@@ -394,11 +619,8 @@ def tramos(aj, video=None):
 def _cortes(aj, trozos):
     """Las opciones de las páginas «Cortes» y «SponsorBlock»."""
     exacto = ["--force-keyframes-at-cuts"] if aj["corte_exacto"] else []
-    if trozos:
-        # Los tiempos de SponsorBlock y de los capítulos son los del vídeo entero: aquí cortarían por otro sitio.
-        salida = [a for ini, fin in trozos
-                  for a in ("--download-sections", f"*{ini:.3f}-" + ("inf" if fin is None else f"{fin:.3f}"))]
-        return [salida + exacto]
+    if trozos:      # se baja entero y lo parte cortes.py: los tiempos son los del vídeo sin tocar
+        return []
     g = []
     textos = [t.strip() for t in aj["quitar_capitulos"].split(",") if t.strip()]
     if textos:
@@ -413,8 +635,9 @@ def _cortes(aj, trozos):
             ["--sponsorblock-remove", ",".join(quitar)] if quitar else [])
         direccion = aj["sb_servidor"].strip()
         if linea and direccion:
-            if not servidor(direccion):
-                raise Fallo(_("El servidor de SponsorBlock tiene que ser una dirección que empiece por http:// o https://."))
+            suyo = servidor(direccion)
+            if not suyo or not (direccion.lower().startswith("https://") or suyo in ("localhost", "127.0.0.1", "::1")):
+                raise Fallo(_("El servidor de SponsorBlock tiene que empezar por https://. Cámbialo en su página."))
             linea += ["--sponsorblock-api", direccion]
         if linea:
             g.append(linea)
@@ -485,7 +708,7 @@ def grupos(aj, carpeta, registro, formato=None, info=None):
         g.append(["--download-archive", str(registro)])
 
     g.append(["-P", str(carpeta)])
-    g.append(["-o", con_sufijo(PLANTILLAS[aj["nombre"]], TRAMO if trozos else "")])
+    g.append(["-o", con_sufijo(PLANTILLAS[aj["nombre"]], "")])
     if aj["miniatura"] and aj["contenedor" if video else "audio"] not in SIN_CARATULA:
         g.append(["--embed-thumbnail"])
     if aj["miniatura_aparte"]:
@@ -497,7 +720,24 @@ def grupos(aj, carpeta, registro, formato=None, info=None):
               else "--no-embed-chapters"])
     g += _cortes(aj, trozos)
 
-    for opciones in (red(aj), cookies(aj), repartir(separar_adicionales(aj["adicionales"]))[0]):
+    if aj["no_repetir"] and not trozos and aj["parar_en_repetido"]:
+        g.append(["--break-on-existing"])
+    maximo = aj["maximo_videos"].strip()
+    if maximo:
+        if not re.fullmatch(r"[1-9]\d*", maximo, re.ASCII):
+            raise Fallo(_("Revisa «{campo}» en la página «Filtros».").format(campo=_("Bajar como mucho")))
+        g.append(["--max-downloads", maximo])
+    if aj["directo_principio"]:
+        g.append(["--live-from-start"])
+    if aj["directo_esperar"] and (info or {}).get("live_status") == "is_upcoming":     # con otro vídeo no pararía nunca
+        g.append(["--wait-for-video", "60"])
+
+    escritas, filtros = repartir(separar_adicionales(aj["adicionales"]))[0], condiciones(aj)
+    if filtros and any(_es(p, ("--match-filters", "--no-match-filters")) for p in escritas):
+        escritas = con_filtro(escritas, filtros)
+    elif filtros:
+        g.append(con_filtro([], filtros))
+    for opciones in (red(aj), paises(aj), webs(aj), cookies(aj), escritas):
         if opciones:
             g.append(opciones)
     return g
@@ -509,8 +749,9 @@ def argumentos(aj, carpeta, registro, formato=None, info=None):
 
 def de_analisis(aj, enlace):
     """Las que influyen al analizar: si vale la lista entera, la red, las cuentas y las escritas a mano."""
-    return ["--yes-playlist" if aj["lista"] == "si" else "--no-playlist", *red(aj), *cookies(aj),
-            *repartir(separar_adicionales(aj["adicionales"]))[0], *credenciales(aj, enlace)]
+    # Sin lo último, de un directo que no ha empezado solo se sabría que da error.
+    return ["--yes-playlist" if aj["lista"] == "si" else "--no-playlist", *red(aj), *paises(aj), *webs(aj), *cookies(aj),
+            *(["--ignore-no-formats-error"] if aj["directo_esperar"] else []), *repartir(separar_adicionales(aj["adicionales"]))[0], *credenciales(aj, enlace)]
 
 
 def comillas(texto):
@@ -526,10 +767,12 @@ def orden_legible(aj, carpeta, registro, enlace, formato=None, info=None):
     «--» evita que un enlace que empiece por «-» pase por opción.
     """
     lineas = grupos(aj, carpeta, registro, formato, info)
-    lineas = [_proxys(li, _tapar_proxy) for li in lineas]
-    propias = _tapar_credenciales(credenciales(aj, enlace))
-    if propias:
-        lineas.append(propias)
+    secretas = credenciales(aj, enlace)
+    if lleva_cabeceras(secretas) and any(usa_sponsorblock(li) for li in lineas):
+        lineas.append(["--no-sponsorblock"])
+    lineas = [_webs(_proxys(li, _tapar_proxy), lambda t: t.partition("=")[0] + "=" + OCULTO) for li in lineas]
+    if secretas:
+        lineas.append(_tapar_credenciales(secretas))
     texto = ["yt-dlp --ignore-config"] + [" ".join(comillas(p) for p in li) for li in lineas]
     texto.append("-- " + (comillas(enlace) if enlace else _("ENLACE")))
     return " \\\n  ".join(texto)

@@ -112,7 +112,9 @@ class Cortes(unittest.TestCase):
         for k, v in cambios.items():
             aj[k] = v
         # Sin enlace: yt-dlp lee la ficha, que hace de respuesta de YouTube.
-        d = C.Descarga("t", "", opciones.argumentos(aj, self.videos, self.d / "ya.txt", None, motor.resumir(self.info)), "")
+        info = motor.resumir(self.info)
+        d = C.Descarga("t", "", opciones.argumentos(aj, self.videos, self.d / "ya.txt", None, info), "", (),
+                       opciones.tramos(aj, info), aj["corte_exacto"])
         self.cola.anadir(d)
         limite = time.monotonic() + 50
         while d.estado in C.ACTIVAS:
@@ -141,6 +143,41 @@ class Cortes(unittest.TestCase):
         self.bajar(cortes="tramos", cortes_tramos="5-15", sponsorblock=True, corte_exacto=True)
         self.assertAlmostEqual(duracion(next(self.videos.iterdir())), 10, delta=0.3)
         self.assertFalse(any("/api/" in v for v in self.srv.visto))
+
+    def test_tramo_exacto_y_lo_que_lo_acompana(self):
+        for tipo, codec in (("mp4", "h264"), ("mkv", "h264"), ("webm", "vp9")):
+            with self.subTest(tipo):
+                self.videos = self.d / tipo
+                self.bajar(cortes="tramos", cortes_tramos="0:01.5-0:04", corte_exacto=True, contenedor=tipo,
+                           recodificar=True, subtitulos=True, idiomas_subtitulos="es", subtitulos_dentro="no", miniatura_aparte=True)
+                base = "Prueba 00.00.01-00.00.04"
+                self.assertEqual(self.nombres(), sorted([f"{base}.{tipo}", base + ".es.srt", base + ".jpg"]))
+                self.assertAlmostEqual(duracion(self.videos / f"{base}.{tipo}"), 2.5, delta=0.6)
+                self.assertEqual(codecs(self.videos / f"{base}.{tipo}")[0], codec)
+                self.assertIn("00:00:00,000 --> ", (self.videos / (base + ".es.srt")).read_text())
+
+    def test_tramos_en_cada_audio(self):
+        for tipo in ("mp3", "aac", "m4a", "opus", "flac", "wav", "best"):
+            with self.subTest(tipo):
+                self.videos = self.d / tipo
+                self.bajar(cortes="tramos", cortes_tramos="2-5", tipo="audio", audio=tipo)
+                self.assertAlmostEqual(duracion(next(self.videos.iterdir())), 3, delta=0.2)
+
+    def test_tramo_ya_existente(self):
+        for _vez in range(2):
+            self.bajar(cortes="tramos", cortes_tramos="2-5")
+        self.assertEqual(self.nombres(), ["Prueba 00.00.02-00.00.05 (2).mp4", "Prueba 00.00.02-00.00.05.mp4"])
+
+    def test_tramos_guardados_por_la_0_3(self):
+        nombre = opciones.con_sufijo(opciones.PLANTILLAS["titulo"], opciones.TRAMO)
+        d = C.Descarga.de_json({"titulo": "t", "enlace": "https://a.es", "resumen": "", "estado": "cancelada", "archivos": [],
+                                "mensaje": "", "detalle": "", "argumentos": [
+                                    "--download-sections", "*1.000-2.500", "--download-sections", "*9.000-inf",
+                                    "--force-keyframes-at-cuts", "-P", "/v", "-o", nombre]})
+        self.assertEqual((d.tramos, d.exacto), ([(1, 2.5), (9, None)], True))
+        self.assertEqual(d.argumentos, ["-P", "/v", "-o", opciones.PLANTILLAS["titulo"]])
+        otra = C.Descarga.de_json(json.loads(json.dumps(d.a_json())))
+        self.assertEqual((otra.tramos, otra.exacto), (d.tramos, d.exacto))
 
     def test_separar_capitulos(self):
         for _vez in range(2):

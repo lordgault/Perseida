@@ -54,6 +54,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.4" date="2026-12-28">
+      <description>
+        <p>Filters by title, date, length and size, live streams, countries and site-specific options. The window makes better use of wide screens. Some security issues have been fixed.</p>
+        <p xml:lang="es">Filtros por título, fecha, duración y tamaño, directos, países y opciones por web. La ventana aprovecha mejor las pantallas anchas. Se han corregido algunos fallos de seguridad.</p>
+      </description>
+    </release>
     <release version="0.3" date="2026-12-27">
       <description>
         <p>Download only some chapters or sections, split by chapters, and remove or mark sponsors with SponsorBlock. More audio, video and subtitle formats.</p>
