@@ -448,9 +448,6 @@ msgstr "Languages and where they are saved."
 msgid "Cuáles y dónde"
 msgstr "Which ones and where"
 
-msgid "Idiomas, separados por comas (es,en)"
-msgstr "Languages, separated by commas (en,es)"
-
 msgid "Incluir los automáticos"
 msgstr "Include automatic ones"
 
@@ -1491,3 +1488,576 @@ msgstr "During the recording, any other person or program using this same comput
 
 msgid "Cancelada, sin guardar lo grabado"
 msgstr "Canceled, without saving the recording"
+
+msgid "A tu gusto"
+msgstr "Your own"
+
+msgid "Activa «Título, autor y fecha» en la página «Archivos» para poder cambiarlos."
+msgstr "Turn on “Title, author and date” on the “Files” page to change them."
+
+msgid "Admitir webs con cifrado antiguo"
+msgstr "Allow sites with old encryption"
+
+msgid "Adobe Pass: entras con la cuenta de tu proveedor"
+msgstr "Adobe Pass: you sign in with your provider's account"
+
+msgid "Ajustes que casi nadie necesita. Déjalos como están si todo va bien."
+msgstr "Settings almost nobody needs. Leave them alone if everything works."
+
+msgid "Al azar"
+msgstr "Random"
+
+msgid "Al revés"
+msgstr "Reversed"
+
+msgid "Antes de elegirlo. Tarda un poco más"
+msgstr "Before choosing it. Takes a little longer"
+
+msgid "Artista"
+msgstr "Artist"
+
+msgid "Autor"
+msgstr "Author"
+
+msgid "Avanzado"
+msgstr "Advanced"
+
+msgid "Añadir a la cola"
+msgstr "Add to the queue"
+
+msgid "Añadir varios enlaces…"
+msgstr "Add several links…"
+
+msgid "Bajar de GitHub las piezas para YouTube"
+msgstr "Get the YouTube components from GitHub"
+
+msgid "Buscar"
+msgstr "Search"
+
+msgid "Buscar vídeos"
+msgstr "Search for videos"
+
+msgid "Cambiar un texto"
+msgstr "Replace a text"
+
+msgid "Certificado"
+msgstr "Certificate"
+
+msgid "Certificado de cliente"
+msgstr "Client certificate"
+
+msgid "Clave privada, si va aparte"
+msgstr "Private key, if it is a separate file"
+
+msgid "Claves guardadas en tu equipo"
+msgstr "Passwords stored on your computer"
+
+msgid "Comentario"
+msgstr "Comment"
+
+msgid "Como en yt-dlp: %(uploader)s/%(title)s. La barra crea carpetas"
+msgstr "As in yt-dlp: %(uploader)s/%(title)s. The slash creates folders"
+
+msgid "Compatibilidad"
+msgstr "Compatibility"
+
+msgid "Compatibilidad, por ejemplo: filename-sanitization"
+msgstr "Compatibility, for example: filename-sanitization"
+
+msgid "Comprobar que el formato se puede bajar"
+msgstr "Check that the format can be downloaded"
+
+msgid "Con cookies, claves o este proxy solo puede descargar yt-dlp. Quita el otro programa en la página «Avanzado»."
+msgstr "With cookies, passwords or this proxy only yt-dlp can download. Remove the other program on the “Advanced” page."
+
+msgid "Con lo que se envía"
+msgstr "With what is sent"
+
+msgid "Contraseña de la clave privada"
+msgstr "Private key password"
+
+msgid "Cuando algo falla"
+msgstr "When something fails"
+
+msgid "Cuántos resultados"
+msgstr "How many results"
+
+msgid "Códec preferido"
+msgstr "Preferred codec"
+
+msgid "Código del proveedor"
+msgstr "Provider code"
+
+msgid "Dar error si falta un fragmento"
+msgstr "Fail if a fragment is missing"
+
+msgid "Datos que guarda yt-dlp"
+msgstr "Data kept by yt-dlp"
+
+msgid "Datos vaciados."
+msgstr "Data cleared."
+
+msgid "Dejar la lista"
+msgstr "Leave the list"
+
+msgid "Dejar la lista tras estos fallos"
+msgstr "Leave the list after this many errors"
+
+msgid "Dejar la lista tras estos fallos. Vacío, nunca"
+msgstr "Leave the list after this many errors. Empty, never"
+
+msgid "Descripción"
+msgstr "Description"
+
+msgid "Dónde"
+msgstr "Where"
+
+msgid "Dónde está. Vacío, en tu carpeta personal"
+msgstr "Where it is. Empty, in your home folder"
+
+msgid "Dónde se busca"
+msgstr "Where to search"
+
+msgid "El de la lista"
+msgstr "As in the list"
+
+msgid "El mejor"
+msgstr "The best"
+
+msgid "El título es «Artista - Canción»"
+msgstr "The title is “Artist - Song”"
+
+msgid "El vídeo y lo demás"
+msgstr "The video and the rest"
+
+msgid "Elige qué se guarda junto al vídeo en la página «Archivos», o los subtítulos."
+msgstr "Choose what to save next to the video on the “Files” page, or the subtitles."
+
+msgid "Empezar sin leer la lista entera"
+msgstr "Start without reading the whole list"
+
+msgid "En ese mismo archivo. Puede tardar mucho"
+msgstr "In that same file. It can take a long time"
+
+msgid "En qué orden"
+msgstr "In what order"
+
+msgid "En todos los vídeos. También cambia en el nombre del archivo."
+msgstr "In every video. It also changes in the file name."
+
+msgid "En tu cuenta de la web. Solo sirve en YouTube y alguna más"
+msgstr "In your account on the site. Only works on YouTube and a few others"
+
+msgid "Entre los de la misma resolución. H.264 es el que admiten más aparatos"
+msgstr "Among those with the same resolution. H.264 works on the most devices"
+
+msgid "Es menos seguro"
+msgstr "Less secure"
+
+msgid "Ese programa de descarga no usa el proxy. Elige otro en la página «Avanzado»."
+msgstr "That download program does not use the proxy. Choose another on the “Advanced” page."
+
+msgid "Espera a que acabe lo que se está bajando o analizando."
+msgstr "Wait until the current download or analysis finishes."
+
+msgid "Extractores"
+msgstr "Extractors"
+
+msgid "Extractores que se usan, por ejemplo: default,-generic"
+msgstr "Extractors to use, for example: default,-generic"
+
+msgid "Falta la pieza curl_cffi, que va en los paquetes de Perseida"
+msgstr "The curl_cffi component is missing; it comes in the Perseida packages"
+
+msgid "Falta la pieza para hacerse pasar por un navegador, o no conoce ese"
+msgstr "The component to pose as a browser is missing, or does not know that one"
+
+msgid "Formato que se pide a la web"
+msgstr "Format requested from the site"
+
+msgid "Guardar el enlace y el título en los atributos del archivo"
+msgstr "Save the link and title in the file's attributes"
+
+msgid "Guardar la descripción"
+msgstr "Save the description"
+
+msgid "Guardar los comentarios"
+msgstr "Save the comments"
+
+msgid "Guardar también lo que se baja antes de unirlo"
+msgstr "Also keep what is downloaded before merging"
+
+msgid "Guardar todos los datos de la web"
+msgstr "Save all the data from the site"
+
+msgid "Guardar un acceso directo a la página"
+msgstr "Save a shortcut to the page"
+
+msgid "Género"
+msgstr "Genre"
+
+msgid "Hacerse pasar por un navegador"
+msgstr "Pose as a browser"
+
+msgid "Hay {n} automáticos más. Escribe su código en «Idiomas»."
+msgstr "There are {n} more automatic ones. Type their code in “Languages”."
+
+msgid "Idiomas, separados por comas (es,en). «all» son todos"
+msgstr "Languages, separated by commas (es,en). “all” means every one"
+
+msgid "Informe de cada descarga"
+msgstr "Report of each download"
+
+msgid "Informe de yt-dlp"
+msgstr "yt-dlp report"
+
+msgid "La imagen y el sonido por separado"
+msgstr "Picture and sound separately"
+
+msgid "La orden de «--exec» recibe el archivo en una carpeta temporal: cuando acabe, Perseida lo lleva a la tuya. No guardes esa ruta."
+msgstr "The “--exec” command gets the file in a temporary folder: when it finishes, Perseida moves it to yours. Do not store that path."
+
+msgid "Largo máximo del título"
+msgstr "Maximum title length"
+
+msgid "Largo máximo del título, en letras sin acento"
+msgstr "Maximum title length, in letters without accents"
+
+msgid "Las que ejecuta deno. Solo si YouTube falla: ya van incluidas"
+msgstr "The ones run by deno. Only if YouTube fails: they are already included"
+
+msgid "Lo guarda como MPEG-TS mientras se baja. También sirve con vídeos normales"
+msgstr "Saved as MPEG-TS while downloading. Also works with normal videos"
+
+msgid "Lo piden algunas webs de empresas y universidades"
+msgstr "Some company and university sites ask for it"
+
+msgid "Lo que dejes vacío lo pone la web. Se pueden usar sus datos: %(uploader)s, %(playlist_title)s…"
+msgstr "What you leave empty is filled in by the site. You can use its data: %(uploader)s, %(playlist_title)s…"
+
+msgid "Los datos que enseña el reproductor: título, artista, álbum…"
+msgstr "The data shown by the player: title, artist, album…"
+
+msgid "Los de este vídeo"
+msgstr "The ones in this video"
+
+msgid "Los dos"
+msgstr "Both"
+
+msgid "Los resultados salen como una lista, para marcar los que quieras"
+msgstr "Results appear as a list, so you can tick the ones you want"
+
+msgid "Los separa en dos datos"
+msgstr "Splits them into two fields"
+
+msgid "Marcar como vistos los que bajes"
+msgstr "Mark what you download as watched"
+
+msgid "Memoria intermedia"
+msgstr "Buffer"
+
+msgid "Memoria intermedia: 16K"
+msgstr "Buffer: 16K"
+
+msgid "Metadatos"
+msgstr "Metadata"
+
+msgid "Más ajustes de formato"
+msgstr "More format settings"
+
+msgid "Más ajustes de los archivos"
+msgstr "More file settings"
+
+msgid "Música"
+msgstr "Music"
+
+msgid "No"
+msgstr "No"
+
+msgid "No leer los MPD que cambian"
+msgstr "Do not read changing MPDs"
+
+msgid "No lo admiten todos los discos, como los de formato FAT"
+msgstr "Not every disk supports it, such as FAT ones"
+
+msgid "No se ha bajado nada: una de tus opciones adicionales solo enseña datos"
+msgstr "Nothing was downloaded: one of your additional options only shows data"
+
+msgid "No se han podido unir los vídeos: tienen formatos distintos o falta alguno"
+msgstr "The videos could not be joined: they have different formats or one is missing"
+
+msgid "No son vídeos. Vaciarlos puede arreglar un fallo de YouTube"
+msgstr "They are not videos. Clearing them may fix a YouTube failure"
+
+msgid "Nombre del navegador que se envía (User-Agent)"
+msgstr "Browser name that is sent (User-Agent)"
+
+msgid "Nombre que valga también en Windows"
+msgstr "Name that also works on Windows"
+
+msgid "Nombre solo con letras sin acento"
+msgstr "Name with unaccented letters only"
+
+msgid "Nunca"
+msgstr "Never"
+
+msgid "Opciones para ese programa, por ejemplo: -x 8"
+msgstr "Options for that program, for example: -x 8"
+
+msgid "Opciones para ffmpeg"
+msgstr "Options for ffmpeg"
+
+msgid "Opciones para ffmpeg, por ejemplo: Merger+ffmpeg_o:-shortest"
+msgstr "Options for ffmpeg, for example: Merger+ffmpeg_o:-shortest"
+
+msgid "Orden de preferencia"
+msgstr "Order of preference"
+
+msgid "Orden de preferencia, como en yt-dlp: res,fps,vcodec:vp9"
+msgstr "Order of preference, as in yt-dlp: res,fps,vcodec:vp9"
+
+msgid "Palabras"
+msgstr "Words"
+
+msgid "Para bajar la lista al revés, elige los vídeos con números y tramos, como 1:5,8."
+msgstr "To download the list in reverse, choose the videos with numbers and ranges, such as 1:5,8."
+
+msgid "Para hacerse pasar por un navegador"
+msgstr "To pose as a browser"
+
+msgid "Para las webs que rechazan a yt-dlp"
+msgstr "For sites that reject yt-dlp"
+
+msgid "Para vídeos con varios idiomas. Con más de una se guarda siempre en MKV"
+msgstr "For videos in several languages. With more than one, it is always saved as MKV"
+
+msgid "Pausa entre subtítulos"
+msgstr "Pause between subtitles"
+
+msgid "Pedir el archivo en trozos de este tamaño: 10M"
+msgstr "Request the file in pieces of this size: 10M"
+
+msgid "Pistas"
+msgstr "Tracks"
+
+msgid "Poner al archivo la fecha que da la web"
+msgstr "Give the file the date from the site"
+
+msgid "Por donde se interrumpen"
+msgstr "At the points where they are interrupted"
+
+msgid "Preferir formatos libres"
+msgstr "Prefer free formats"
+
+msgid "Programa que descarga"
+msgstr "Download program"
+
+msgid "Proveedores"
+msgstr "Providers"
+
+msgid "Pulsa el tuyo."
+msgstr "Choose yours."
+
+msgid "Página de la que se viene (Referer)"
+msgstr "Page you come from (Referer)"
+
+msgid "Que ese orden mande sobre el de yt-dlp"
+msgstr "Let that order override yt-dlp's own"
+
+msgid "Que se pueda ver aunque se corte"
+msgstr "Make it playable even if it is cut short"
+
+msgid "Quién descarga"
+msgstr "Who downloads"
+
+msgid "Qué se guarda"
+msgstr "What is saved"
+
+msgid "Qué se pone en el nombre si falta un dato. Vacío: NA"
+msgstr "What goes in the name if a value is missing. Empty: NA"
+
+msgid "Reintentos al analizar"
+msgstr "Retries when analysing"
+
+msgid "Reintentos al escribir en el disco"
+msgstr "Retries when writing to disk"
+
+msgid "Reparar defectos del archivo"
+msgstr "Repair file defects"
+
+msgid "Revisa el nombre escrito a tu gusto en la página «Archivos»."
+msgstr "Check the custom name on the “Files” page."
+
+msgid "Revisa «{campo}» en la página «{pagina}»."
+msgstr "Check “{campo}” on the “{pagina}” page."
+
+msgid "Se cambia por. Vacío, se quita"
+msgstr "Replace with. Empty, it is removed"
+
+msgid "Se ve en «Descargas» y se pierde al cerrar. Las claves salen tapadas, pero repásalo antes de enviarlo a alguien"
+msgstr "Shown in “Downloads” and lost when closing. Passwords are hidden, but review it before sending it to anyone"
+
+msgid "Seguir con el siguiente"
+msgstr "Go on with the next"
+
+msgid "Segundos de pausa entre subtítulos"
+msgstr "Seconds of pause between subtitles"
+
+msgid "Separar en formatos los HLS con anuncios"
+msgstr "Split HLS with ads into formats"
+
+msgid "Si no lo tiene, el mejor"
+msgstr "If not available, the best"
+
+msgid "Si no, el vídeo se guarda con un salto"
+msgstr "Otherwise the video is saved with a gap"
+
+msgid "Si un vídeo no cumple los filtros"
+msgstr "If a video does not match the filters"
+
+msgid "Si ya guardas ahí tus usuarios y contraseñas. Perseida no lo crea ni lo cambia"
+msgstr "If you already keep your users and passwords there. Perseida does not create or change it"
+
+msgid "Siempre"
+msgstr "Always"
+
+msgid "Sin el vídeo, solo lo de al lado"
+msgstr "Without the video, only what goes next to it"
+
+msgid "Sin espacios ni símbolos"
+msgstr "No spaces or symbols"
+
+msgid "Solo avisar"
+msgstr "Only warn"
+
+msgid "Solo en MKV"
+msgstr "MKV only"
+
+msgid "Solo lo de «Junto al archivo»"
+msgstr "Only what is in “Next to the file”"
+
+msgid "Sí"
+msgstr "Yes"
+
+msgid "Tamaño de cada petición"
+msgstr "Size of each request"
+
+msgid "Televisión de pago de Estados Unidos"
+msgstr "Pay TV in the United States"
+
+msgid "Texto que se busca"
+msgstr "Text to find"
+
+msgid "Tiene que estar instalado en tu equipo. No se puede usar con cookies ni claves, tampoco la del proxy, porque las vería cualquier programa."
+msgstr "It must be installed on your computer. It cannot be used with cookies or passwords, including the proxy's, because any program could see them."
+
+msgid "Tienen que ser del mismo formato. Los sueltos también se guardan, y no cuenta «No repetir»"
+msgstr "They must have the same format. The separate ones are also saved, and “Skip already downloaded videos” does not apply"
+
+msgid "Todo"
+msgstr "Everything"
+
+msgid "Todos los audios"
+msgstr "All audio tracks"
+
+msgid "Todos los datos de la web"
+msgstr "All the data from the site"
+
+msgid "Todos los tamaños de la miniatura"
+msgstr "Every size of the thumbnail"
+
+msgid "Título de los capítulos marcados"
+msgstr "Title of the marked chapters"
+
+msgid "Un archivo .info.json"
+msgstr "An .info.json file"
+
+msgid "Un archivo de texto"
+msgstr "A text file"
+
+msgid "Una"
+msgstr "One"
+
+msgid "Uniendo la lista"
+msgstr "Joining the list"
+
+msgid "Unir todos los vídeos en uno"
+msgstr "Join all the videos into one"
+
+msgid "Uno por línea. Las que empiezan por # no cuentan."
+msgstr "One per line. Those starting with # do not count."
+
+msgid "Usar el archivo .netrc"
+msgstr "Use the .netrc file"
+
+msgid "Vacío: [SponsorBlock]: y el tipo de fragmento"
+msgstr "Empty: [SponsorBlock]: and the type of segment"
+
+msgid "Van a la cola sin analizarlos, con los ajustes que tengas puestos"
+msgstr "They go to the queue without being analysed, with your current settings"
+
+msgid "Varios enlaces"
+msgstr "Several links"
+
+msgid "Veces que se reintenta al escribir en el disco"
+msgstr "Times writing to disk is retried"
+
+msgid "Veces que se reintenta el análisis"
+msgstr "Times the analysis is retried"
+
+msgid "Velocidad por la que se vuelve a pedir"
+msgstr "Speed below which it is requested again"
+
+msgid "Ver informe"
+msgstr "View report"
+
+msgid "Ver proveedores"
+msgstr "View providers"
+
+msgid "Volver a pedirlo si baja de esta velocidad: 100K"
+msgstr "Request it again if it drops below this speed: 100K"
+
+msgid "Vídeos por fragmentos"
+msgstr "Videos in fragments"
+
+msgid "WebM y Opus, a igual calidad"
+msgstr "WebM and Opus, at equal quality"
+
+msgid "automático"
+msgstr "automatic"
+
+msgid "yt-dlp no ha dado la lista."
+msgstr "yt-dlp did not give the list."
+
+msgid "yt-dlp no ha respondido"
+msgstr "yt-dlp did not respond"
+
+msgid "{p} (no está)"
+msgstr "{p} (not found)"
+
+msgid "Álbum"
+msgstr "Album"
+
+msgid "Útil en canales muy largos. No se sabe cuántos vídeos quedan"
+msgstr "Useful in very long channels. You will not know how many videos are left"
+
+msgid "Nombre de la carpeta"
+msgstr "Folder name"
+
+msgid "Se guardará en"
+msgstr "It will be saved in"
+
+msgid "Usar la suya"
+msgstr "Use its own"
+
+msgid "Elegir otra…"
+msgstr "Choose another…"
+
+msgid "Carpeta de la lista"
+msgstr "Playlist folder"
+
+msgid "Guardar cada lista en su carpeta"
+msgstr "Save each playlist in its own folder"
+
+msgid "Con el nombre de la lista, dentro de la carpeta de los vídeos o de los audios"
+msgstr "Named after the playlist, inside the videos or audio folder"

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Ejecuta el yt-dlp incluido en la aplicación. No usa el del usuario ni su configuración."""
 
+import importlib.util
 import json
 import os
 import re
@@ -77,6 +78,24 @@ def _poner_ffmpeg_sin_red(carpeta):
     return ["--ffmpeg-location", str(carpeta), "--downloader", "m3u8:native"]
 
 
+def piezas_python():
+    """La carpeta con curl_cffi, para hacerse pasar por un navegador. Solo la llevan los paquetes."""
+    carpeta = PIEZAS / "python"
+    return carpeta if (carpeta / "curl_cffi").is_dir() else None
+
+
+def curl_cffi():
+    """Dónde está la pieza para hacerse pasar por un navegador, o None."""
+    if piezas_python():
+        return str(piezas_python() / "curl_cffi")
+    del_sistema = importlib.util.find_spec("curl_cffi")
+    return del_sistema.origin if del_sistema else None
+
+
+def finge_navegadores():
+    return curl_cffi() is not None
+
+
 def incluida(ruta):
     """Si ese programa viene con la aplicación, y no del sistema."""
     return PIEZAS in Path(ruta).parents
@@ -90,6 +109,8 @@ def opciones_base():
         base += ["--js-runtimes", ":".join(js)]
     if (PIEZAS / "ffmpeg").is_file():
         base += ["--ffmpeg-location", str(PIEZAS)]
+    if piezas_python():     # curl_cffi trae certifi: que yt-dlp siga con los certificados del sistema
+        base += ["--compat-options", "no-certifi"]
     return base
 
 
@@ -106,7 +127,7 @@ def entrada(argumentos):
 def entorno():
     env = dict(os.environ)
     # mutagen permite poner la carátula en más tipos de archivo.
-    env["PYTHONPATH"] = os.pathsep.join(str(p) for p in sorted(PIEZAS.glob("*.whl")))
+    env["PYTHONPATH"] = os.pathsep.join(str(p) for p in [*sorted(PIEZAS.glob("*.whl")), piezas_python()] if p)
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8:surrogateescape"
     env["PERSEIDA_FFMPEG"] = ffmpeg() or "ffmpeg"
@@ -139,7 +160,9 @@ class Proceso:
         self._al_linea = al_linea
         self._al_acabar = al_acabar
         self.cancelado = self.parado = False
-        self._errores = deque(maxlen=60)
+        self._errores = deque(maxlen=200)
+        self._detallado = "--verbose" in argumentos
+        self._salida = deque(maxlen=20000 if self._detallado else 500)     # lo que no es de seguimiento
         # Un enlace que empiece por «-» solo puede ir detrás de «--», y eso exige ponerlo en la orden.
         suelto = ["--", enlace] if enlace.startswith("-") else []
         texto = entrada([*argumentos, *([enlace] if enlace and not suelto else [])])
@@ -157,7 +180,10 @@ class Proceso:
         errores = threading.Thread(target=self._leer_errores, daemon=True)
         errores.start()
         for linea in self._p.stdout:
-            self._despachar(self._al_linea, linea.rstrip("\n"))
+            if not self._marca or linea.startswith(self._marca):
+                self._despachar(self._al_linea, linea.rstrip("\n"))
+            if not (self._marca and linea.startswith(self._marca)) and not linea.startswith("{"):
+                self._salida.append(linea[:4000])
         codigo = self._p.wait()
         errores.join()
         if self._carpeta:
@@ -169,8 +195,26 @@ class Proceso:
             # Con --print, yt-dlp manda también por aquí parte del seguimiento.
             if self._marca and linea.startswith(self._marca):
                 self._despachar(self._al_linea, linea.rstrip("\n"))
-            else:
+                continue
+            if self._detallado:
+                self._salida.append(linea[:4000])
+            if not linea.startswith("[debug]"):
                 self._errores.append(linea)
+
+    @property
+    def salida(self):
+        """Lo que ha escrito yt-dlp aparte del seguimiento. Con --verbose, también los avisos y errores."""
+        lineas, quedan = deque(), 2_000_000
+        for linea in reversed(self._salida):
+            quedan -= len(linea)
+            if quedan < 0:
+                break
+            lineas.appendleft(linea)
+        return "".join(lineas).strip()
+
+    @property
+    def informe(self):
+        return self.salida if self._detallado else ""
 
     def _senal(self, senal):
         if self._p.poll() is None:
@@ -235,6 +279,10 @@ def resumir(info):
     r["thumbnails"] = [{**_textos(t, "url"), "width": _numero(t.get("width"))} for t in _lista(info, "thumbnails")]
     r["chapters"] = [{**_textos(c, "title"), "start_time": c["start_time"], "end_time": _numero(c.get("end_time"))}
                      for c in _lista(info, "chapters") if _numero(c.get("start_time")) is not None]
+    for clave in ("subtitles", "automatic_captions"):       # {código: nombre}
+        idiomas = info.get(clave)
+        r[clave] = {texto_limpio(c): next((texto_limpio(f["name"]) for f in _lista(idiomas, c) if isinstance(f.get("name"), str)), "")
+                    for c in idiomas if c != "live_chat"} if isinstance(idiomas, dict) else {}
     r["formats"] = [{**_textos(f, "format_id", "vcodec", "acodec", "ext"),
                      **{k: _numero(f.get(k)) for k in ("height", "filesize", "filesize_approx")}}
                     for f in _lista(info, "formats")]
@@ -351,7 +399,7 @@ def seguimiento(marca):
         "--progress-template", "download:" + marca + PROGRESO +
         '{"p":%(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate,speed,eta})j,"i":%(info.{vcodec})j}',
         "--progress-template", "postprocess:" + marca + PROCESO + "%(progress.{status,postprocessor})j",
-        "--print", "before_dl:" + marca + VIDEO + "%(.{title,playlist_autonumber,n_entries,is_live})j",
+        "--print", "before_dl:" + marca + VIDEO + "%(.{title,playlist_autonumber,playlist_title,n_entries,is_live})j",
         "--print", "after_move:" + marca + ARCHIVO + "%(filepath)j",
     ]
 
@@ -382,6 +430,20 @@ def descargar(argumentos, enlace, despachar, al_dato, al_acabar, sin_red=False):
     return Proceso([*seguimiento(marca), *argumentos], enlace, despachar, linea, al_acabar, marca, carpeta)
 
 
+def vaciar_cache():
+    """Borra lo que yt-dlp guarda entre descargas. No llamar con yt-dlp en marcha. Lanza OSError si no puede."""
+    r = subprocess.run(orden(), input=entrada(["--rm-cache-dir"]), env=entorno(), capture_output=True, text=True, timeout=30)
+    if r.returncode:
+        raise OSError(r.stderr.strip()[-300:])
+
+
+def proveedores():
+    """[(código, nombre)] de los proveedores de televisión que conoce yt-dlp."""
+    r = subprocess.run(orden(), input=entrada(["--ap-list-mso"]), env=entorno(), capture_output=True, text=True, timeout=30)
+    filas = [re.split(r"\s{1,}", li.strip(), maxsplit=1) for li in r.stdout.splitlines()]
+    return sorted(((f[0], f[1]) for f in filas if len(f) == 2 and f[0] not in ("mso", "Supported")), key=lambda f: f[1].lower())
+
+
 # Errores frecuentes, en el orden en que se buscan. El texto original se ve en «Ver detalle».
 ERRORES = [
     (r"ffmpeg-sin-red", _("Este vídeo solo se puede bajar con ffmpeg, y con claves o con este proxy no se permite")),
@@ -409,6 +471,9 @@ ERRORES = [
     (r"HTTP Error 429", _("La web pide esperar por demasiadas peticiones (error 429)")),
     (r"timed out|Name or service not known|name resolution|Network is unreachable|Connection refused|No route to host",
      _("No se ha podido conectar con la web")),
+    (r"mpersonat\w+ target .* not available", _("Falta la pieza para hacerse pasar por un navegador, o no conoce ese")),
+    (r"cannot be concatenated|Aborting concatenation|Concatenation is not supported",
+     _("No se han podido unir los vídeos: tienen formatos distintos o falta alguno")),
     (r"error: no such option|^yt-dlp: error|Usage: ", _("Hay una opción que yt-dlp no entiende en «Opciones adicionales»")),
 ]
 

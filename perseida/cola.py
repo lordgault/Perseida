@@ -17,9 +17,11 @@ class Descarga:
     tramos: los de opciones.tramos(); exacto: cortarlos en el punto justo.
     directo: el usuario ha dado permiso para grabarlo con sus cookies o claves."""
     GUARDADO = ("titulo", "enlace", "argumentos", "resumen", "estado", "archivos", "mensaje", "detalle", "trabajo",
-                "tramos", "exacto", "directo")
+                "tramos", "exacto", "directo", "separa_listas")
 
-    def __init__(self, titulo, enlace, argumentos, resumen, credenciales=(), tramos=(), exacto=False, directo=False):
+    def __init__(self, titulo, enlace, argumentos, resumen, credenciales=(), tramos=(), exacto=False, directo=False,
+                 separa_listas=False):
+        self.separa_listas = separa_listas      # sin analizar: si resulta ser una lista, va a su carpeta
         self.tramos, self.exacto, self.directo = [tuple(t) for t in tramos], exacto, directo
         self.titulo, self.enlace, self.argumentos, self.resumen = titulo, enlace, argumentos, resumen
         self.credenciales = list(credenciales)
@@ -36,6 +38,8 @@ class Descarga:
         self.fase = _("Esperando a que empiece") if "--wait-for-video" in self.argumentos else _("Preparando")
         self.en_directo = False     # se está grabando: se puede parar y guardar
         self.entero = None          # el vídeo del que se sacan los tramos
+        self.informe = ""           # el detallado de yt-dlp, si se ha pedido. No se guarda
+        self.dentro = ""            # esa carpeta
         self.sin_mover = ""         # el error al llevar un archivo a su carpeta
         self.parte = ""             # «2 de 12: título», en las listas
 
@@ -46,13 +50,21 @@ class Descarga:
         return d
 
     def tapado(self, texto):
-        """El texto sin las contraseñas de esta descarga, por si yt-dlp las repite."""
+        """El texto sin las contraseñas de esta descarga ni las cabeceras con las que la web la reconoce."""
+        return opciones.tapar_informe(texto, self._secretos)
+
+    @property
+    def _secretos(self):
+        salida = opciones.valores_secretos(self.argumentos)
         for valor in self.credenciales:
             valor = valor.partition("=")[2] if valor.startswith("--") else valor
-            for trozo in {valor, valor.partition(":")[2].strip()}:
-                if len(trozo) > 3:
-                    texto = texto.replace(trozo, opciones.OCULTO)
-        return texto
+            salida += [valor, valor.partition(":")[2].strip()]
+        return salida
+
+    @property
+    def une(self):
+        """Si al acabar la lista se unen sus vídeos en uno."""
+        return not self.tramos and opciones.une_lista(self.argumentos)
 
     @property
     def destino(self):
@@ -79,15 +91,23 @@ class Descarga:
         """Los argumentos, con la carpeta de trabajo en lugar de la de destino."""
         a = list(self.argumentos)
         if self.destino:
-            a[a.index("-P") + 1] = str(self.carpeta)
-            for i, x in enumerate(a):
-                if x in opciones.PROPIAS and a[i - 1] == "-o":
-                    clase, dos_puntos, nombre = x.rpartition("chapter:")
+            # Tantos niveles como carpetas puede llevar el nombre.
+            niveles = max((v.count("/") for i, v in enumerate(a) if i and a[i - 1] in ("-o", "--output") or v.startswith(("-o", "--o"))),
+                          default=0)
+            a[a.index("-P") + 1] = str(self.carpeta) + "/.v-0" * niveles
+            # Con --trim-filenames, yt-dlp recortaría también el nombre de la subcarpeta.
+            if not opciones.recorta(a):
+                for i in opciones.puestas(a):
+                    clase, dos_puntos, nombre = a[i].rpartition("chapter:")
                     a[i] = clase + dos_puntos + archivos.SUBCARPETA + nombre
         if self.sin_red:
             a = opciones.con_filtro(a, [opciones.SIN_DIRECTOS])
         if self.sin_sponsorblock:
             a.append("--no-sponsorblock")
+        if opciones.con_identidad(a, self.credenciales):    # puede llevar las de ahora, si se ha reabierto la aplicación
+            a = opciones.sin_externos(a) + ["--no-embed-info-json"]
+        elif opciones.proxy_con_clave(a):
+            a = opciones.sin_externos(a)
         return a + self.credenciales
 
     def limpiar(self):
@@ -100,7 +120,7 @@ class Descarga:
         argumentos, tramos, exacto = _tramos_antiguos(_sin_seguimiento([str(a) for a in d["argumentos"]]))
         tramos = tramos or [(float(a), None if b is None else float(b)) for a, b in d.get("tramos") or []]
         x = cls(str(d["titulo"]), str(d["enlace"]), argumentos, str(d["resumen"]), (), tramos,
-                exacto or d.get("exacto") is True, d.get("directo") is True)
+                exacto or d.get("exacto") is True, d.get("directo") is True, d.get("separa_listas") is True)
         x.recuperada = True
         if archivos.NOMBRE.fullmatch(str(d.get("trabajo"))):
             x.trabajo = d["trabajo"]
@@ -258,7 +278,7 @@ class Cola:
         if not d.destino:
             return ruta
         try:
-            return archivos.entregar(ruta, d.carpeta, d.destino) or ruta
+            return archivos.entregar(ruta, d.carpeta, d.destino, d.dentro) or ruta
         except OSError as e:
             d.sin_mover = str(e)
             return ruta
@@ -266,6 +286,8 @@ class Cola:
     def _dato(self, d, clase, datos):
         if clase == motor.ARCHIVO and d.tramos:
             d.entero = datos
+        elif clase == motor.ARCHIVO and d.une:      # yt-dlp los necesita donde están hasta unirlos
+            pass
         elif clase == motor.ARCHIVO:    # aunque se esté cancelando: ese ya está entero
             ruta = self._entregar(d, datos)
             if ruta not in d.archivos:
@@ -286,13 +308,15 @@ class Cola:
                 return
             d.fraccion = d.velocidad = d.quedan = None
             d.fase = {"Merger": _("Uniendo vídeo y audio"), "ExtractAudio": _("Convirtiendo el audio"),
-                      "VideoConvertor": _("Convirtiendo el vídeo"), "ModifyChapters": _("Quitando fragmentos"),
+                      "VideoConvertor": _("Convirtiendo el vídeo"), "Concat": _("Uniendo la lista"), "ModifyChapters": _("Quitando fragmentos"),
                       "SplitChapters": _("Separando los capítulos")}.get(
                 datos.get("postprocessor"), _("Preparando el archivo"))
         elif clase == motor.VIDEO:
             d.en_directo = datos.get("is_live") is True
             if d.en_directo:        # ffmpeg no cuenta por dónde va
                 d.fase = _("Grabando el directo")
+            if d.separa_listas and isinstance(datos.get("playlist_title"), str):
+                d.dentro = archivos.carpeta_de_lista(motor.texto_limpio(datos["playlist_title"]))
             if datos.get("playlist_autonumber"):
                 d.parte = _("{n} de {total}: {titulo}").format(
                     n=datos["playlist_autonumber"], total=datos.get("n_entries") or "?", titulo=motor.texto_limpio(datos.get("title") or ""))
@@ -332,14 +356,18 @@ class Cola:
         self._al_cambiar(d)
 
     def _fin(self, d, codigo, errores, cortada=False):
-        cancelado = self._proceso.cancelado
+        p, cancelado = self._proceso, self._proceso.cancelado
         self._proceso = None
-        if d.destino and codigo == 0 and not cancelado and not cortada:
+        if isinstance(p, motor.Proceso):
+            d.informe = d.tapado(p.informe)
+        if d.destino and (codigo == 0 or d.une) and not cancelado and not cortada:
             try:
-                d.archivos += archivos.recoger(d.carpeta, d.destino)
+                d.archivos += archivos.recoger(d.carpeta, d.destino, d.dentro)
             except OSError as e:
                 d.sin_mover = str(e)
         errores = d.tapado(errores)
+        if d.titulo == d.enlace and len(d.archivos) == 1:       # se añadió sin analizar
+            d.titulo = Path(d.archivos[0]).stem
         if d.sin_mover:             # lo descargado sigue en la carpeta de trabajo: no se borra
             d.estado, d.detalle = ERROR, d.sin_mover
             d.mensaje = _("No se ha podido mover el archivo desde {carpeta}").format(carpeta=d.carpeta)
@@ -352,6 +380,9 @@ class Cola:
             d.estado = TERMINADA
             if d.sin_sponsorblock:
                 d.mensaje = _("sin SponsorBlock, porque lleva cabeceras con clave")
+        elif codigo == 0 and opciones.informativa(d.argumentos):
+            d.estado, d.mensaje = OMITIDA, _("No se ha bajado nada: una de tus opciones adicionales solo enseña datos")
+            d.detalle = d.tapado(p.salida)[:20000] if isinstance(p, motor.Proceso) else ""
         elif codigo == 0 and d.sin_red:
             d.estado = OMITIDA
             d.mensaje = _("No se ha bajado nada: ya lo tenías, lo descartan tus filtros o es un directo, "

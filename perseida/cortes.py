@@ -107,7 +107,8 @@ def rescate(carpeta, argumentos):
     entradas = [x for a in partes for x in ("-i", _local(a))]
     if "-x" in argumentos:
         tipo = _tipo(argumentos, "--audio-format")
-        como, ext = (["-vn", "-c:a", "copy"], ".mka") if tipo in ("best", "") else (["-vn"], "." + tipo)
+        como, ext = (["-vn", "-c:a", "copy"], ".mka") if tipo in ("best", "") else (
+            ["-vn", *(["-c:a", "alac"] if tipo == "alac" else [])], "." + {"alac": "m4a", "vorbis": "ogg"}.get(tipo, tipo))
         entradas = entradas[-2:]
     else:
         ext = "." + (_tipo(argumentos, "--merge-output-format").partition("/")[0] or "mkv")

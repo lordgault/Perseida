@@ -5,7 +5,8 @@ set -eu
 . "$(dirname "$0")/../comun.sh"
 
 sh "$ORIGEN/empaquetado/deno.sh" "$COMPILACION"
-sh "$ORIGEN/empaquetado/instalar.sh" /usr "$RAIZ" "$COMPILACION/deno"
+sh "$ORIGEN/empaquetado/curl_cffi.sh" "$COMPILACION"
+sh "$ORIGEN/empaquetado/instalar.sh" /usr "$RAIZ" "$COMPILACION/deno" "$COMPILACION/python"
 gzip -9nc "$ORIGEN/empaquetado/deb/changelog" > "$RAIZ/usr/share/doc/perseida/changelog.gz"
 mkdir "$RAIZ/DEBIAN"
 cat > "$RAIZ/DEBIAN/control" <<CTRL
@@ -21,6 +22,6 @@ Maintainer: Patrick <lordgault@users.noreply.github.com>
 Homepage: https://github.com/lordgault/Perseida
 Description: Interfaz gráfica para yt-dlp
  Analiza enlaces y descarga vídeo, audio y listas, con subtítulos, carátula
- y capítulos. Incluye yt-dlp y deno; ffmpeg es el de Ubuntu.
+ y capítulos. Incluye yt-dlp, deno y curl_cffi; ffmpeg es el de Ubuntu.
 CTRL
 dpkg-deb --root-owner-group -Zxz --build "$RAIZ" "$SALIDA/perseida_${NOMBRE_VERSION}_amd64.deb"

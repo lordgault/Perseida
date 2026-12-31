@@ -3,7 +3,7 @@
 
 from gi.repository import Adw, GLib, Gtk
 
-from ..i18n import IDIOMA
+from ..i18n import IDIOMA, _
 
 
 def etiqueta(texto, *clases, **props):
@@ -26,6 +26,14 @@ def grupo(titulo="", descripcion="", filas=()):
     for fila in filas:
         g.add(fila)
     return g
+
+
+def plegado(titulo, filas, nota=""):
+    """Un grupo que se abre al pulsarlo, para lo que se usa poco."""
+    fila = Adw.ExpanderRow(title=titulo, subtitle=nota)
+    for f in filas:
+        fila.add_row(f)
+    return grupo(filas=[fila])
 
 
 def fila_dato(titulo, subtitulo="", **props):
@@ -159,6 +167,20 @@ def fila_texto(aj, clave, titulo, secreta=False):
             fila.set_text(v)
     _unir(aj, clave, poner)
     fila.connect("changed", lambda f: aj.__setitem__(clave, f.get_text()))
+    return fila
+
+
+def fila_archivo(app, clave, titulo):
+    """Un archivo del equipo, que se puede quitar."""
+    fila = Adw.ActionRow(title=titulo)
+    quitar = boton(_("Quitar"), lambda: app.ajustes.__setitem__(clave, ""))
+    fila.add_suffix(quitar)
+    fila.add_suffix(boton(_("Elegir…"), lambda: app.elegir_archivo(clave, titulo)))
+
+    def poner(v):
+        fila.set_subtitle(GLib.markup_escape_text(v or _("Ninguno")))
+        quitar.set_visible(bool(v))
+    _unir(app.ajustes, clave, poner)
     return fila
 
 

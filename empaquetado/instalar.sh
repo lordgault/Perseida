@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copia la aplicación como quedará instalada. Lo usan los tres paquetes.
 # Uso: sh empaquetado/instalar.sh PREFIJO DESTINO PROGRAMA...
-# Los programas (deno, ffmpeg…) se incluyen junto a yt-dlp.
+# Los programas (deno, ffmpeg…) y la carpeta «python» se incluyen junto a yt-dlp.
 set -eu
 ORIGEN="$(cd "$(dirname "$0")/.." && pwd)"
 RAIZ="$2$1"
@@ -20,6 +20,11 @@ install -Dm644 "data/icons/hicolor/scalable/apps/$ID.svg" "$RAIZ/share/icons/hic
 install -Dm644 "data/$ID.metainfo.xml" "$RAIZ/share/metainfo/$ID.metainfo.xml"
 install -Dm644 empaquetado/deb/copyright "$DOC/copyright"
 for programa in "$@"; do
+    if [ -d "$programa" ]; then     # la carpeta «python», con curl_cffi
+        cp -r "$programa" "$APP/piezas/"
+        find "$APP/piezas/$(basename "$programa")" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+        continue
+    fi
     install -m755 "$programa" "$APP/piezas/"
     [ "$(basename "$programa")" != ffmpeg ] || cat "$(dirname "$programa")/copyright-ffmpeg" >> "$DOC/copyright"
 done

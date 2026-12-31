@@ -74,20 +74,35 @@ class Opciones(unittest.TestCase):
                 args(ajustes(**malo))
 
     @unittest.skipIf(yt_dlp is None, "yt-dlp no está instalado")
-    def test_yt_dlp_acepta_todas_las_combinaciones(self):
+    def _combinaciones(self, parte):
         valores = [(k, v) for k, vs in config.OPCIONES.items() if not k.startswith("cookies") for v in vs]
         marcas = [k for k, v in config.INICIALES.items() if type(v) is bool]
         info = {"duration": 60, "chapters": [{"title": "a", "start_time": 0, "end_time": 30}]}
-        for (k1, v1), (k2, v2) in itertools.combinations(valores, 2):      # cada valor con cada otro
+        for (k1, v1), (k2, v2) in itertools.islice(itertools.combinations(valores, 2), parte, None, 4):      # cada valor con cada otro
             if k1 == k2 or (k1.startswith("sb_") and k2.startswith("sb_")):
                 continue
             for marcado in (True, False):
                 aj = ajustes(**{**{k: marcado for k in marcas}, "elementos_lista": "1:5, 8" if marcado else "",
                                 "quitar_capitulos": "a*(b, c" if marcado else "", "cortes_capitulos": "1",
-                                "cortes_tramos": "1-2", k1: v1, k2: v2})
+                                "cortes_tramos": "1-2", "nombre": "id", "miniatura_aparte": True, k1: v1, k2: v2})
+                if aj["nombre"] == "propio":
+                    aj["plantilla"] = "%(uploader)s/%(title)s"
                 r = yt_dlp.parse_options(opciones.argumentos(aj, "/tmp/mis vídeos", "/tmp/d.txt", None, info)
                                          + ["--", "https://ejemplo.org/v"])
                 self.assertEqual(r.urls, ["https://ejemplo.org/v"])
+
+    # En cuatro partes, para poder pasarlas a la vez.
+    def test_yt_dlp_acepta_las_combinaciones_1(self):
+        self._combinaciones(0)
+
+    def test_yt_dlp_acepta_las_combinaciones_2(self):
+        self._combinaciones(1)
+
+    def test_yt_dlp_acepta_las_combinaciones_3(self):
+        self._combinaciones(2)
+
+    def test_yt_dlp_acepta_las_combinaciones_4(self):
+        self._combinaciones(3)
 
     def test_tramos(self):
         leer = opciones.leer_tramos

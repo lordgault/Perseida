@@ -6,6 +6,7 @@ set -eu
 OBRA="$TRABAJO/flatpak"
 
 sh "$ORIGEN/empaquetado/deno.sh" "$COMPILACION"
+sh "$ORIGEN/empaquetado/curl_cffi.sh" "$COMPILACION"
 sh "$ORIGEN/empaquetado/ffmpeg.sh" "$COMPILACION"
 # Lo mismo que hace «flatpak build-init», que exige tener instalado el SDK aunque no se use.
 mkdir -p "$OBRA/files" "$OBRA/var/tmp"
@@ -15,7 +16,7 @@ name=$ID
 runtime=org.gnome.Platform/x86_64/51
 sdk=org.gnome.Sdk/x86_64/51
 FICHA
-sh "$ORIGEN/empaquetado/instalar.sh" "" "$OBRA/files" "$COMPILACION/deno" "$COMPILACION/ffmpeg" "$COMPILACION/ffprobe"
+sh "$ORIGEN/empaquetado/instalar.sh" "" "$OBRA/files" "$COMPILACION/deno" "$COMPILACION/python" "$COMPILACION/ffmpeg" "$COMPILACION/ffprobe"
 # Permisos: internet, ventana, y guardar en la carpeta que elija el usuario, también en otros discos.
 flatpak build-finish "$OBRA" --command=perseida \
     --share=network --share=ipc --socket=wayland --socket=fallback-x11 --device=dri \

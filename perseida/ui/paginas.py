@@ -8,6 +8,8 @@ from ..i18n import _
 from . import widgets as W
 
 TIPOS = [("video", _("Vídeo")), ("audio", _("Solo audio"))]
+BUSCADORES = [("ytsearch", "YouTube"), ("scsearch", "SoundCloud"), ("bilisearch", "BiliBili"), ("nicosearch", "Niconico"),
+              ("gvsearch", "Google Video")]
 RESOLUCIONES = [("", _("La mejor")), ("2160", "4K"), ("1440", "1440p"), ("1080", "1080p"),
                 ("720", "720p"), ("480", "480p")]
 
@@ -45,7 +47,19 @@ class Inicio(Pagina):
         self.enlace.add_suffix(W.boton(_("Pegar"), self._pegar))
         self.analizar = W.boton(_("Analizar"), self._analizar_o_parar, "suggested-action")
         self.enlace.add_suffix(self.analizar)
-        self.caja.append(W.grupo(filas=[self.enlace]))
+        self.busca = Adw.EntryRow(title=_("Palabras"))
+        self.busca.connect("entry-activated", lambda *_a: self._buscar())
+        self.busca.add_suffix(W.boton(_("Buscar"), self._buscar))
+        donde = W.fila_desplegable(self.aj, "busca_en", _("Dónde se busca"), BUSCADORES)
+        cuantos = W.fila_texto(self.aj, "busca_cuantos", _("Cuántos resultados"))
+        plegada = Adw.ExpanderRow(title=_("Buscar vídeos"), subtitle=_("Los resultados salen como una lista, para marcar los que quieras"))
+        for fila in (self.busca, donde, cuantos):
+            plegada.add_row(fila)
+        varios = Adw.ActionRow(title=_("Añadir varios enlaces…"), activatable=True,
+                               subtitle=_("Van a la cola sin analizarlos, con los ajustes que tengas puestos"))
+        varios.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        varios.connect("activated", lambda *_a: self._varios())
+        self.caja.append(W.grupo(filas=[self.enlace, plegada, varios]))
 
         self.resultado = Gtk.Stack(vhomogeneous=False, visible=False)
         espera = Gtk.Box(spacing=12, css_classes=["card", "tile"])
@@ -124,6 +138,32 @@ class Inicio(Pagina):
         else:
             self.app.avisar(_("No hay ningún enlace copiado."))
 
+    def _buscar(self):
+        if not self.busca.get_text().strip():
+            return
+        try:
+            enlace = opciones.busqueda(self.aj, self.busca.get_text())
+        except opciones.Fallo as e:
+            self.app.avisar(str(e))
+            return
+        self.enlace.set_text(enlace)
+        self.app.analizar()
+
+    def _varios(self):
+        texto = Gtk.TextView(wrap_mode=Gtk.WrapMode.CHAR, top_margin=10, bottom_margin=10, left_margin=10, right_margin=10)
+        aviso = Adw.AlertDialog(heading=_("Varios enlaces"), body=_("Uno por línea. Las que empiezan por # no cuentan."),
+                                extra_child=Gtk.ScrolledWindow(child=texto, min_content_height=220, min_content_width=420, css_classes=["card"]))
+        aviso.add_response("no", _("Cancelar"))
+        aviso.add_response("si", _("Añadir a la cola"))
+        aviso.set_response_appearance("si", Adw.ResponseAppearance.SUGGESTED)
+
+        def respuesta(_d, r):
+            b = texto.get_buffer()
+            if r == "si":
+                self.app.descargar_varios(opciones.enlaces(b.get_text(*b.get_bounds(), False)))
+        aviso.connect("response", respuesta)
+        aviso.present(self.app.win)
+
     def _analizar_o_parar(self):
         if self.app.analisis:
             self.app.olvidar_analisis()
@@ -193,6 +233,8 @@ class FilaDescarga(Gtk.Box):
         else:
             if d.detalle:
                 arriba.append(W.boton(_("Ver detalle"), lambda: app.detalle(d.mensaje, d.detalle)))
+            if d.informe:
+                arriba.append(W.boton(_("Ver informe"), lambda: app.detalle(_("Informe de yt-dlp"), d.informe)))
             if d.archivos:
                 arriba.append(W.boton(_("Abrir carpeta"), lambda: app.abrir_carpeta(d)))
             if d.estado != C.TERMINADA:
@@ -273,13 +315,19 @@ class Formato(Pagina):
             W.fila_desplegable(self.aj, "resolucion", _("Resolución máxima"), RESOLUCIONES),
             W.fila_segmentos(self.aj, "contenedor", _("Tipo de archivo"), [("mp4", "MP4"), ("mkv", "MKV"), ("webm", "WebM"), ("mov", "MOV")],
                              _("MKV admite cualquier vídeo")),
-            recodificar])
+            recodificar,
+            W.fila_desplegable(self.aj, "codec", _("Códec preferido"), [
+                ("", _("Cualquiera")), ("h264", "H.264"), ("h265", "H.265"), ("vp9", "VP9"), ("av01", "AV1")],
+                _("Entre los de la misma resolución. H.264 es el que admiten más aparatos")),
+            W.fila_segmentos(self.aj, "pistas", _("Pistas"), [("una", _("Una")), ("audios", _("Todos los audios")), ("todas", _("Todo"))],
+                             _("Para vídeos con varios idiomas. Con más de una se guarda siempre en MKV"))])
         calidad = W.fila_desplegable(self.aj, "calidad_audio", _("Calidad"), [
             ("", _("Normal")), ("0", _("La mejor")), ("320K", "320 kbps"), ("256K", "256 kbps"), ("192K", "192 kbps"),
             ("128K", "128 kbps")], _("No puede mejorar la del original"))
         audio = W.grupo(_("Audio"), _("Se guarda el sonido sin la imagen."), [
             W.fila_desplegable(self.aj, "audio", _("Formato"), [
-                ("mp3", "MP3"), ("aac", "AAC"), ("m4a", "M4A"), ("opus", "Opus"), ("flac", "FLAC"), ("wav", "WAV"),
+                ("mp3", "MP3"), ("aac", "AAC"), ("m4a", "M4A"), ("opus", "Opus"), ("vorbis", "Vorbis"),
+                ("flac", "FLAC"), ("alac", "ALAC"), ("wav", "WAV"),
                 ("best", _("Original"))], _("«Original» no lo convierte y no pierde calidad")),
             calidad])
         self.app.solo_si("audio", opciones.CON_CALIDAD, calidad)
@@ -290,6 +338,16 @@ class Formato(Pagina):
         self.formatos = W.grupo(_("Formatos de este vídeo"), _("Para elegir uno exacto en lugar de lo de arriba."), [self.tabla])
         self.formatos.set_visible(False)
         self.caja.append(self.formatos)
+        self.caja.append(W.plegado(_("Más ajustes de formato"), [
+            W.fila_interruptor(self.aj, "libres", _("Preferir formatos libres"), _("WebM y Opus, a igual calidad")),
+            W.fila_interruptor(self.aj, "comprobar_formatos", _("Comprobar que el formato se puede bajar"),
+                               _("Antes de elegirlo. Tarda un poco más")),
+            W.fila_texto(self.aj, "orden_formatos", _("Orden de preferencia, como en yt-dlp: res,fps,vcodec:vp9")),
+            W.fila_interruptor(self.aj, "orden_forzado", _("Que ese orden mande sobre el de yt-dlp")),
+            W.fila_desplegable(self.aj, "reparar", _("Reparar defectos del archivo"), [
+                ("", _("Automático")), ("never", _("Nunca")), ("warn", _("Solo avisar")), ("force", _("Siempre"))]),
+            W.fila_interruptor(self.aj, "intermedios", _("Guardar también lo que se baja antes de unirlo"),
+                               _("La imagen y el sonido por separado"))]))
 
     def ver_formatos(self, formatos):
         self.tabla.remove_all()
@@ -397,7 +455,9 @@ class SponsorBlock(Pagina):
             for c, (titulo, nota) in self.TIPOS.items()])
         servidor = W.grupo(_("Servidor"), filas=[
             W.fila_texto(self.aj, "sb_servidor", _("Dirección, con https://. Vacía, la oficial: https://sponsor.ajay.app"))])
-        for g in (tipos, servidor):
+        titulo = W.grupo(_("Título de los capítulos marcados"), filas=[
+            W.fila_texto(self.aj, "titulo_marcas", _("Vacío: [SponsorBlock]: y el tipo de fragmento"))])
+        for g in (tipos, titulo, servidor):
             self.caja.append(g)
             self.app.solo_si("sponsorblock", True, g, ocultar=False)
         self.caja.append(W.etiqueta(
@@ -414,17 +474,77 @@ class Subtitulos(Pagina):
         formato = W.fila_desplegable(self.aj, "subtitulos_formato", _("Formato del archivo"), [
             ("", _("El que dé la web")), ("srt", "SRT"), ("vtt", "VTT"), ("ass", "ASS"), ("lrc", "LRC")])
         detalle = W.grupo(_("Cuáles y dónde"), filas=[
-            W.fila_texto(self.aj, "idiomas_subtitulos", _("Idiomas, separados por comas (es,en)")),
+            W.fila_texto(self.aj, "idiomas_subtitulos", _("Idiomas, separados por comas (es,en). «all» son todos")),
             W.fila_interruptor(self.aj, "subtitulos_automaticos", _("Incluir los automáticos"),
                                _("Los que genera la web; suelen tener errores")),
             W.fila_segmentos(self.aj, "subtitulos_dentro", _("Dónde se guardan"),
-                             [("si", _("En el vídeo")), ("no", _("Archivo aparte"))]),
-            formato])
-        self.app.solo_si("subtitulos_dentro", "no", formato)
+                             [("si", _("En el vídeo")), ("no", _("Archivo aparte")), ("ambos", _("Los dos"))]),
+            formato,
+            W.fila_desplegable(self.aj, "subtitulos_web", _("Formato que se pide a la web"), [
+                ("", _("El mejor")), ("srt", "SRT"), ("vtt", "VTT"), ("ass", "ASS"), ("ttml", "TTML")], _("Si no lo tiene, el mejor")),
+            W.fila_texto(self.aj, "pausa_subtitulos", _("Segundos de pausa entre subtítulos"))])
+        self.app.solo_si("subtitulos_dentro", ("no", "ambos"), formato)
         self.caja.append(W.grupo(filas=[W.fila_interruptor(self.aj, "subtitulos", _("Descargar subtítulos"),
                                                          _("Solo con vídeo; con «Solo audio» no se bajan"))]))
         self.caja.append(detalle)
         self.app.solo_si("subtitulos", True, detalle, ocultar=False)
+        self.tabla = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.disponibles = W.grupo(_("Los de este vídeo"), filas=[self.tabla])
+        self.caja.append(self.disponibles)
+        self.marcas = {}
+        self._marcando = False
+        self.aj.al_cambiar(lambda k: self._leer_texto() if k in ("idiomas_subtitulos", "subtitulos") else None)
+        self.ver_idiomas({}, {})
+
+    VISIBLES = 60       # YouTube traduce los automáticos a más de cien idiomas
+
+    def ver_idiomas(self, propios, automaticos):
+        """{código: nombre} de los subtítulos del vídeo analizado."""
+        self.tabla.remove_all()
+        self.marcas = {}
+        elegidos = self._idiomas()
+        otros = sorted((c for c in automaticos if c not in propios), key=lambda c: (not c.endswith("-orig"), c not in elegidos, c))
+        self.disponibles.set_visible(bool(propios or otros))
+        self.disponibles.set_description(_("Hay {n} automáticos más. Escribe su código en «Idiomas».").format(
+            n=len(otros) - self.VISIBLES) if len(otros) > self.VISIBLES else "")
+        for codigo in [*sorted(propios), *otros[:self.VISIBLES]]:
+            nombre = propios.get(codigo) or automaticos.get(codigo) or codigo
+            marca = Gtk.CheckButton(valign=Gtk.Align.CENTER)
+            fila = W.fila_dato(nombre, codigo + ("" if codigo in propios else " · " + _("automático")))
+            fila.add_prefix(marca)
+            fila.set_activatable_widget(marca)
+            self.tabla.append(fila)
+            self.marcas[codigo] = marca
+        self._leer_texto()
+        for codigo, marca in self.marcas.items():
+            marca.connect("toggled", self._marcada, codigo, codigo not in propios)
+
+    def _idiomas(self):
+        return [i.strip() for i in self.aj["idiomas_subtitulos"].split(",") if i.strip()]
+
+    def _marcada(self, marca, codigo, automatico):
+        if self._marcando:
+            return
+        # «es-419» y «zh.*» son lo mismo para yt-dlp: expresiones regulares.
+        elegidos = [i for i in self._idiomas() if i != codigo] if self.aj["subtitulos"] else []
+        self._marcando = True
+        if marca.get_active():
+            elegidos.append(codigo)
+            self.aj["subtitulos"] = True
+            if automatico:
+                self.aj["subtitulos_automaticos"] = True
+        self.aj["idiomas_subtitulos"] = ",".join(elegidos)
+        self._marcando = False
+        self._leer_texto()
+
+    def _leer_texto(self):
+        if self._marcando:
+            return
+        elegidos = self._idiomas() if self.aj["subtitulos"] else []
+        self._marcando = True
+        for codigo, marca in self.marcas.items():
+            marca.set_active(codigo in elegidos or "all" in elegidos)
+        self._marcando = False
 
 
 class Listas(Pagina):
@@ -438,6 +558,25 @@ class Listas(Pagina):
             W.fila_texto(self.aj, "elementos_lista", _("Qué vídeos: 1:5 o 1,3,8. Vacío, todos")),
             W.fila_interruptor(self.aj, "no_repetir", _("No repetir los ya descargados"),
                                _("Perseida recuerda lo que has bajado"))]))
+        esperar = W.fila_interruptor(self.aj, "lista_sin_esperar", _("Empezar sin leer la lista entera"),
+                                     _("Útil en canales muy largos. No se sabe cuántos vídeos quedan"))
+        self.caja.append(W.grupo(filas=[
+            W.fila_segmentos(self.aj, "orden_lista", _("En qué orden"),
+                             [("", _("El de la lista")), ("reves", _("Al revés")), ("azar", _("Al azar"))]),
+            esperar,
+            W.fila_texto(self.aj, "fallos_lista", _("Dejar la lista tras estos fallos. Vacío, nunca")),
+            W.fila_interruptor(self.aj, "unir_lista", _("Unir todos los vídeos en uno"),
+                               _("Tienen que ser del mismo formato. Los sueltos también se guardan, y no cuenta «No repetir»"))]))
+        self.app.solo_si("orden_lista", "", esperar, ocultar=False)
+        self.nombre = W.fila_texto(self.aj, "nombre_lista", _("Nombre de la carpeta"))
+        self.sitio = Adw.ActionRow(title=_("Se guardará en"))
+        self.la_suya = W.boton(_("Usar la suya"), lambda: self.aj.__setitem__("carpeta_elegida", ""))
+        self.sitio.add_suffix(self.la_suya)
+        self.sitio.add_suffix(W.boton(_("Elegir otra…"), self.app.elegir_carpeta_lista))
+        self.caja.append(W.grupo(_("Carpeta de la lista"), filas=[
+            W.fila_interruptor(self.aj, "carpeta_lista", _("Guardar cada lista en su carpeta"),
+                               _("Con el nombre de la lista, dentro de la carpeta de los vídeos o de los audios")),
+            self.nombre, self.sitio]))
         self.tabla = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         self.videos = W.grupo(" ", filas=[self.tabla])
         self.videos.set_visible(False)
@@ -445,6 +584,13 @@ class Listas(Pagina):
         self.marcas = []
         self._marcando = False
         self.aj.al_cambiar(lambda k: self._leer_texto() if k == "elementos_lista" else None)
+
+    def ver_carpeta(self, ruta):
+        """La de la lista analizada, o None si no hay lista o no va aparte."""
+        self.nombre.set_visible(ruta is not None and not self.aj["carpeta_elegida"])
+        self.sitio.set_visible(ruta is not None)
+        self.sitio.set_subtitle(GLib.markup_escape_text(str(ruta or "")))
+        self.la_suya.set_visible(bool(self.aj["carpeta_elegida"]))
 
     VISIBLES = 300
 
@@ -519,6 +665,8 @@ class Filtros(Pagina):
                                       _("Necesita «No repetir los ya descargados», en «Listas»"))
         self.app.solo_si("no_repetir", True, repetido, ocultar=False)
         self.caja.append(W.grupo(_("Cuándo parar"), filas=[
+            W.fila_segmentos(self.aj, "filtro_incumple", _("Si un vídeo no cumple los filtros"),
+                             [("saltar", _("Seguir con el siguiente")), ("parar", _("Dejar la lista"))]),
             texto("maximo_videos", _("Bajar como mucho, en vídeos")), repetido]))
         g = W.grupo(filas=[])
         g.set_header_suffix(W.boton(_("Quitar los filtros"), self._quitar))
@@ -544,6 +692,9 @@ class Directos(Pagina):
                                _("Vuelve a mirar cada minuto, o a la hora anunciada. La cola espera también"))])
         self.caja.append(g)
         self.app.solo_si("directos", "si", g, ocultar=False)
+        self.caja.append(W.grupo(filas=[W.fila_interruptor(
+            self.aj, "hls_seguro", _("Que se pueda ver aunque se corte"),
+            _("Lo guarda como MPEG-TS mientras se baja. También sirve con vídeos normales"))]))
         self.caja.append(W.etiqueta(
             _("Los directos los graba ffmpeg. Si llevan tus cookies o claves, quien use este mismo equipo podría verlas "
               "mientras se graba: Perseida te pregunta antes. No se pueden grabar con un proxy que no sea HTTP."),
@@ -583,17 +734,38 @@ class Archivos(Pagina):
             fila.add_suffix(W.boton(_("Cambiar…"), lambda t=tipo: self.app.elegir_carpeta(t)))
         self.nombre = W.fila_desplegable(self.aj, "nombre", _("Nombre del archivo"), [
             ("titulo", _("Título")), ("canal", _("Canal y título")), ("fecha", _("Fecha y título")),
-            ("id", _("Título y código"))])
-        self.caja.append(W.grupo(filas=[*self.carpetas.values(), self.nombre]))
+            ("id", _("Título y código")), ("propio", _("A tu gusto"))])
+        propio = W.fila_texto(self.aj, "plantilla", _("Como en yt-dlp: %(uploader)s/%(title)s. La barra crea carpetas"))
+        largo = W.fila_texto(self.aj, "largo_titulo", _("Largo máximo del título, en letras sin acento"))
+        self.caja.append(W.grupo(filas=[
+            W.fila_segmentos(self.aj, "que_se_guarda", _("Qué se guarda"), [
+                ("todo", _("El vídeo y lo demás")), ("aparte", _("Solo lo de «Junto al archivo»"))]),
+            *self.carpetas.values(), self.nombre, propio, largo]))
+        self.app.solo_si("nombre", "propio", propio)
+        self.app.solo_si("nombre", ("titulo", "canal", "fecha", "id"), largo)
         self.caja.append(W.grupo(_("Dentro del archivo"), _("Datos que se guardan con el vídeo o el audio."), [
             W.fila_interruptor(self.aj, "miniatura", _("Miniatura como carátula"), _("WebM y WAV no la admiten")),
             W.fila_interruptor(self.aj, "datos", _("Título, autor y fecha")),
-            W.fila_interruptor(self.aj, "capitulos", _("Capítulos"))]))
+            W.fila_interruptor(self.aj, "capitulos", _("Capítulos")),
+            W.fila_interruptor(self.aj, "datos_mkv", _("Todos los datos de la web"), _("Solo en MKV"))]))
         formato = W.fila_segmentos(self.aj, "miniatura_formato", _("Formato de la imagen"),
                                    [("jpg", "JPG"), ("png", "PNG"), ("webp", "WebP")])
+        todas = W.fila_interruptor(self.aj, "miniaturas_todas", _("Todos los tamaños de la miniatura"))
         self.caja.append(W.grupo(_("Junto al archivo"), filas=[
-            W.fila_interruptor(self.aj, "miniatura_aparte", _("Guardar la miniatura como imagen")), formato]))
-        self.app.solo_si("miniatura_aparte", True, formato)
+            W.fila_interruptor(self.aj, "miniatura_aparte", _("Guardar la miniatura como imagen")), formato, todas,
+            W.fila_interruptor(self.aj, "descripcion_aparte", _("Guardar la descripción"), _("Un archivo de texto")),
+            W.fila_interruptor(self.aj, "enlace_aparte", _("Guardar un acceso directo a la página")),
+            W.fila_interruptor(self.aj, "datos_aparte", _("Guardar todos los datos de la web"), _("Un archivo .info.json")),
+            W.fila_interruptor(self.aj, "comentarios", _("Guardar los comentarios"), _("En ese mismo archivo. Puede tardar mucho"))]))
+        for fila in (formato, todas):
+            self.app.solo_si("miniatura_aparte", True, fila)
+        self.caja.append(W.plegado(_("Más ajustes de los archivos"), [
+            W.fila_interruptor(self.aj, "nombre_simple", _("Nombre solo con letras sin acento"), _("Sin espacios ni símbolos")),
+            W.fila_interruptor(self.aj, "nombre_windows", _("Nombre que valga también en Windows")),
+            W.fila_texto(self.aj, "si_falta", _("Qué se pone en el nombre si falta un dato. Vacío: NA")),
+            W.fila_interruptor(self.aj, "fecha_web", _("Poner al archivo la fecha que da la web")),
+            W.fila_interruptor(self.aj, "atributos", _("Guardar el enlace y el título en los atributos del archivo"),
+                               _("No lo admiten todos los discos, como los de formato FAT"))]))
         self.aj.al_cambiar(lambda _k: self._pintar())
         self._pintar()
 
@@ -603,7 +775,32 @@ class Archivos(Pagina):
         self.nombre.set_subtitle(_("Ejemplo: {nombre}").format(nombre={
             "titulo": _("Amanecer en la costa"), "canal": _("Mi canal - Amanecer en la costa"),
             "fecha": _("20260503 - Amanecer en la costa"),
-            "id": _("Amanecer en la costa [a1B2c3]")}[self.aj["nombre"]]))
+            "id": _("Amanecer en la costa [a1B2c3]")}[self.aj["nombre"]]) if self.aj["nombre"] != "propio" else "")
+
+
+class Metadatos(Pagina):
+    clave, icono = "metadatos", "document-edit-symbolic"
+    titulo, descripcion = _("Metadatos"), _("Los datos que enseña el reproductor: título, artista, álbum…")
+
+    def crear(self):
+        campos = W.grupo(_("Para el enlace actual"), _(
+            "Lo que dejes vacío lo pone la web. Se pueden usar sus datos: %(uploader)s, %(playlist_title)s…"), [
+            W.fila_texto(self.aj, "meta_" + c, t) for c, t in (
+                ("title", _("Título")), ("artist", _("Artista")), ("album", _("Álbum")), ("genre", _("Género")),
+                ("date", _("Fecha")), ("comment", _("Comentario")))])
+        separar = W.grupo(_("Música"), filas=[W.fila_interruptor(
+            self.aj, "artista_en_titulo", _("El título es «Artista - Canción»"), _("Los separa en dos datos"))])
+        for g in (campos, separar):
+            self.caja.append(g)
+            self.app.solo_si("datos", True, g, ocultar=False)
+        self.sin_datos = W.etiqueta(_("Activa «Título, autor y fecha» en la página «Archivos» para poder cambiarlos."), "dim-label")
+        self.caja.append(self.sin_datos)
+        self.app.solo_si("datos", False, self.sin_datos)
+        self.caja.append(W.grupo(_("Cambiar un texto"), _("En todos los vídeos. También cambia en el nombre del archivo."), [
+            W.fila_segmentos(self.aj, "cambia_en", _("Dónde"), [
+                ("title", _("Título")), ("uploader", _("Autor")), ("description", _("Descripción"))]),
+            W.fila_texto(self.aj, "cambia_busca", _("Texto que se busca")),
+            W.fila_texto(self.aj, "cambia_por", _("Se cambia por. Vacío, se quita"))]))
 
 
 class Cuentas(Pagina):
@@ -628,7 +825,7 @@ class Cuentas(Pagina):
         self.caja.append(navegador)
         self.caja.append(self.aviso_llavero)
         self.archivo = Adw.ActionRow(title=_("Archivo de cookies"))
-        self.archivo.add_suffix(W.boton(_("Elegir…"), lambda: self.app.elegir_cookies()))
+        self.archivo.add_suffix(W.boton(_("Elegir…"), lambda: self.app.elegir_archivo("cookies_archivo", _("Archivo de cookies"))))
         archivo = W.grupo(filas=[self.archivo])
         self.caja.append(archivo)
         self.app.solo_si("cookies", "navegador", navegador)
@@ -640,9 +837,28 @@ class Cuentas(Pagina):
              W.fila_texto(self.aj, "cuenta_usuario", _("Usuario")),
              W.fila_texto(self.aj, "cuenta_clave", _("Contraseña"), secreta=True),
              W.fila_texto(self.aj, "cuenta_codigo", _("Código de verificación, si lo pide"))]))
+        ruta = W.fila_texto(self.aj, "netrc_ruta", _("Dónde está. Vacío, en tu carpeta personal"))
+        self.caja.append(W.grupo(_("Claves guardadas en tu equipo"), filas=[
+            W.fila_interruptor(self.aj, "netrc", _("Usar el archivo .netrc"),
+                               _("Si ya guardas ahí tus usuarios y contraseñas. Perseida no lo crea ni lo cambia")), ruta]))
+        self.app.solo_si("netrc", True, ruta)
         self.caja.append(W.grupo(
             _("Vídeo con contraseña"), _("Vale solo para el enlace actual."),
             [W.fila_texto(self.aj, "clave_video", _("Contraseña del vídeo"), secreta=True)]))
+        self.caja.append(W.grupo(filas=[W.fila_interruptor(
+            self.aj, "vistos", _("Marcar como vistos los que bajes"), _("En tu cuenta de la web. Solo sirve en YouTube y alguna más"))]))
+        self.caja.append(W.plegado(_("Certificado de cliente"), [
+            W.fila_texto(self.aj, "cert_web", _("Web, por ejemplo: ejemplo.com")),
+            *(W.fila_archivo(self.app, c, t) for c, t in (("cert_archivo", _("Certificado")), ("cert_llave", _("Clave privada, si va aparte")))),
+            W.fila_texto(self.aj, "cert_clave", _("Contraseña de la clave privada"), secreta=True)],
+            _("Lo piden algunas webs de empresas y universidades")))
+        proveedor = W.fila_texto(self.aj, "ap_proveedor", _("Código del proveedor"))
+        proveedor.add_suffix(W.boton(_("Ver proveedores"), self.app.ver_proveedores))
+        self.caja.append(W.plegado(_("Televisión de pago de Estados Unidos"), [
+            W.fila_texto(self.aj, "ap_web", _("Web, por ejemplo: ejemplo.com")), proveedor,
+            W.fila_texto(self.aj, "ap_usuario", _("Usuario")),
+            W.fila_texto(self.aj, "ap_clave", _("Contraseña"), secreta=True)],
+            _("Adobe Pass: entras con la cuenta de tu proveedor")))
         self.aj.al_cambiar(lambda k: self._pintar() if k.startswith("cookies") else None)
         self._pintar()
 
@@ -661,7 +877,18 @@ class Red(Pagina):
             [W.fila_texto(self.aj, "proxy", _("Proxy, por ejemplo: socks5://127.0.0.1:9050")),
              W.fila_segmentos(self.aj, "ip", _("Tipo de dirección"), [("", _("Cualquiera")), ("4", "IPv4"), ("6", "IPv6")]),
              W.fila_texto(self.aj, "direccion_origen", _("Dirección IP de este equipo que se usa")),
-             W.fila_texto(self.aj, "tiempo_maximo", _("Tiempo máximo de espera, en segundos"))]))
+             W.fila_texto(self.aj, "tiempo_maximo", _("Tiempo máximo de espera, en segundos")),
+             W.fila_interruptor(self.aj, "conexion_antigua", _("Admitir webs con cifrado antiguo"), _("Es menos seguro"))]))
+        fingir = W.fila_desplegable(self.aj, "navegador_fingido", _("Hacerse pasar por un navegador"), [
+            ("", _("Automático")), ("any", _("Cualquiera")), ("chrome", "Chrome"), ("edge", "Edge"), ("firefox", "Firefox"),
+            ("safari", "Safari"), ("tor", "Tor Browser")], _("Para las webs que rechazan a yt-dlp"))
+        if not motor.finge_navegadores():
+            self.app.solo_si("navegador_fingido", config.OPCIONES["navegador_fingido"][1:], fingir, ocultar=False)     # para poder quitarlo
+            fingir.set_subtitle(_("Falta la pieza curl_cffi, que va en los paquetes de Perseida"))
+        self.caja.append(W.grupo(_("Presentación"), filas=[
+            fingir,
+            W.fila_texto(self.aj, "agente", _("Nombre del navegador que se envía (User-Agent)")),
+            W.fila_texto(self.aj, "referencia", _("Página de la que se viene (Referer)"))]))
         self.caja.append(W.grupo(
             _("Países"), _("Cambia un dato de la petición, no tu dirección de internet: solo engaña a algunas webs."),
             [W.fila_desplegable(self.aj, "pais", _("Decir que estás en"), [
@@ -669,15 +896,53 @@ class Red(Pagina):
              W.fila_texto(self.aj, "geo_proxy", _("Proxy solo para comprobar el país"))]))
         self.caja.append(W.grupo(_("Velocidad"), filas=[
             W.fila_texto(self.aj, "limite", _("Velocidad máxima por segundo: 500K o 4,2M")),
-            W.fila_texto(self.aj, "fragmentos", _("Fragmentos a la vez, de 1 a 99"))]))
+            W.fila_texto(self.aj, "fragmentos", _("Fragmentos a la vez, de 1 a 99")),
+            W.fila_texto(self.aj, "lentitud", _("Volver a pedirlo si baja de esta velocidad: 100K")),
+            W.fila_texto(self.aj, "trozo", _("Pedir el archivo en trozos de este tamaño: 10M")),
+            W.fila_texto(self.aj, "bufer", _("Memoria intermedia: 16K"))]))
         self.caja.append(W.grupo(_("Reintentos"), _("Un número o «infinite», sin límite."), [
             W.fila_texto(self.aj, "reintentos", _("Veces que se reintenta un archivo")),
             W.fila_texto(self.aj, "reintentos_fragmento", _("Veces que se reintenta un fragmento")),
-            W.fila_texto(self.aj, "espera_reintentos", _("Segundos entre un intento y otro"))]))
+            W.fila_texto(self.aj, "reintentos_web", _("Veces que se reintenta el análisis")),
+            W.fila_texto(self.aj, "reintentos_disco", _("Veces que se reintenta al escribir en el disco")),
+            W.fila_texto(self.aj, "espera_reintentos", _("Segundos entre un intento y otro")),
+            W.fila_interruptor(self.aj, "faltan_fragmentos", _("Dar error si falta un fragmento"),
+                               _("Si no, el vídeo se guarda con un salto"))]))
         self.caja.append(W.grupo(_("Pausas"), _("En segundos. Ayudan si la web protesta por demasiadas peticiones."), [
             W.fila_texto(self.aj, "pausa", _("Antes de cada descarga de una lista")),
             W.fila_texto(self.aj, "pausa_maxima", _("Pausa máxima, para que varíe entre las dos")),
             W.fila_texto(self.aj, "pausa_peticiones", _("Entre peticiones al analizar"))]))
+
+
+class Avanzado(Pagina):
+    clave, icono = "avanzado", "emblem-system-symbolic"
+    titulo, descripcion = _("Avanzado"), _("Ajustes que casi nadie necesita. Déjalos como están si todo va bien.")
+
+    def crear(self):
+        programas = [("", "yt-dlp")] + [(p, p if GLib.find_program_in_path({"httpie": "http"}.get(p, p)) else _("{p} (no está)").format(p=p))
+                                        for p in config.OPCIONES["descargador"] if p]
+        suyas = W.fila_texto(self.aj, "descargador_args", _("Opciones para ese programa, por ejemplo: -x 8"))
+        self.caja.append(W.grupo(_("Programa que descarga"), _(
+            "Tiene que estar instalado en tu equipo. No se puede usar con cookies ni claves, tampoco la del proxy, porque las vería cualquier programa."), [
+            W.fila_desplegable(self.aj, "descargador", _("Quién descarga"), programas), suyas]))
+        self.app.solo_si("descargador", tuple(p for p in config.OPCIONES["descargador"] if p), suyas)
+        self.caja.append(W.grupo("yt-dlp", filas=[
+            W.fila_texto(self.aj, "ffmpeg_args", _("Opciones para ffmpeg, por ejemplo: Merger+ffmpeg_o:-shortest")),
+            W.fila_texto(self.aj, "compatibilidad", _("Compatibilidad, por ejemplo: filename-sanitization")),
+            W.fila_texto(self.aj, "extractores", _("Extractores que se usan, por ejemplo: default,-generic")),
+            W.fila_interruptor(self.aj, "js_remoto", _("Bajar de GitHub las piezas para YouTube"),
+                               _("Las que ejecuta deno. Solo si YouTube falla: ya van incluidas"))]))
+        self.caja.append(W.grupo(_("Vídeos por fragmentos"), filas=[
+            W.fila_interruptor(self.aj, "sin_mpd_dinamico", _("No leer los MPD que cambian")),
+            W.fila_interruptor(self.aj, "hls_partir", _("Separar en formatos los HLS con anuncios"),
+                               _("Por donde se interrumpen"))]))
+        vaciar = Adw.ActionRow(title=_("Datos que guarda yt-dlp"), subtitle=_("No son vídeos. Vaciarlos puede arreglar un fallo de YouTube"))
+        vaciar.add_suffix(W.boton(_("Vaciar"), self.app.vaciar_cache))
+        self.caja.append(W.grupo(_("Cuando algo falla"), filas=[
+            W.fila_segmentos(self.aj, "informe", _("Informe de cada descarga"), [
+                ("no", _("No")), ("si", _("Sí")), ("todo", _("Con lo que se envía"))],
+                _("Se ve en «Descargas» y se pierde al cerrar. Las claves salen tapadas, pero repásalo antes de enviarlo a alguien")),
+            vaciar]))
 
 
 class Adicionales(Pagina):
@@ -694,6 +959,9 @@ class Adicionales(Pagina):
             "Solo se enviarán con los enlaces de esa web, y no se guardan al cerrar. Si la web lleva a otra, "
             "las cabeceras van también a esa otra: es más seguro usar cookies, en la página «Cuentas»."), filas=[self.web])
         self.caja.append(self.grupo_web)
+        self.aviso_exec = W.etiqueta(_("La orden de «--exec» recibe el archivo en una carpeta temporal: cuando acabe, Perseida lo lleva a la tuya. "
+                                       "No guardes esa ruta."), "caption", "dim-label")
+        self.caja.append(self.aviso_exec)
         self.aj.al_cambiar(lambda k: self._ver_web() if k == "adicionales" else None)
         self._ver_web()
         self.orden = Gtk.Label(xalign=0, wrap=True, selectable=True, css_classes=["orden", "card"])
@@ -705,6 +973,10 @@ class Adicionales(Pagina):
 
     def _ver_web(self):
         self.grupo_web.set_visible(opciones.lleva_credenciales(self.aj))
+        try:
+            self.aviso_exec.set_visible(opciones.tiene_exec(opciones.separar_adicionales(self.aj["adicionales"])))
+        except opciones.Fallo:      # a medio escribir
+            self.aviso_exec.set_visible(False)
 
     def pintar(self, orden, fallo):
         """orden: el texto, o None si hay algo mal en los ajustes; fallo dice qué."""
@@ -740,6 +1012,7 @@ class YtDlp(Pagina):
         js, ff = motor.motor_js(), motor.ffmpeg()
         filas = []
         for nombre, para, ruta in ((js[0] if js else "deno", _("Necesario para YouTube"), js and js[1]),
+                                   ("curl_cffi", _("Para hacerse pasar por un navegador"), motor.curl_cffi()),
                                    ("ffmpeg", _("Une vídeo y audio, y convierte formatos"), ff)):
             donde = _("no se encuentra") if not ruta else _("incluido en la aplicación") if motor.incluida(ruta) else ruta
             fila = W.fila_dato(nombre, f"{para} · {donde}")
@@ -771,6 +1044,6 @@ class YtDlp(Pagina):
 PAGINAS = [
     (_("Descargar"), (Inicio, Descargas)),
     (_("Ajustes de descarga"), (Formato, Cortes, SponsorBlock, Subtitulos, Listas, Filtros, Directos,
-                                  Archivos, Cuentas, Red, Webs, Adicionales)),
+                                  Archivos, Metadatos, Cuentas, Red, Webs, Avanzado, Adicionales)),
     (_("Sistema"), (YtDlp,)),
 ]

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Arranca Perseida dentro de la AppImage.
-# Lleva yt-dlp, deno y ffmpeg; Python 3, GTK 4 y libadwaita (1.5 o posterior) son los del sistema.
+# Lleva yt-dlp, deno, curl_cffi y ffmpeg; Python 3, GTK 4 y libadwaita (1.5 o posterior) son los del sistema.
 AQUI="$(dirname "$(readlink -f "$0")")"
 
 # Los programas que se abran desde aquí (el gestor de archivos, por ejemplo) no deben heredarlas.

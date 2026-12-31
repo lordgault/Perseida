@@ -54,6 +54,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0" date="2026-12-31">
+      <description>
+        <p>Every yt-dlp option has been reviewed: search, several links at once, custom names, metadata, posing as a browser, and more format, playlist, subtitle, account and network settings. Some security issues have been fixed.</p>
+        <p xml:lang="es">Repaso de todas las opciones de yt-dlp: búsqueda, varios enlaces a la vez, nombres a tu gusto, metadatos, hacerse pasar por un navegador y más ajustes de formato, listas, subtítulos, cuentas y red. Se han corregido algunos fallos de seguridad.</p>
+      </description>
+    </release>
     <release version="0.4" date="2026-12-28">
       <description>
         <p>Filters by title, date, length and size, live streams, countries and site-specific options. The window makes better use of wide screens. Some security issues have been fixed.</p>

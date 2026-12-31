@@ -2,6 +2,7 @@
 """Aplicación y ventana principal."""
 
 import signal
+import subprocess
 import threading
 from pathlib import Path
 
@@ -10,7 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from .. import APP_ID, ETAPA, __version__, cola as C, config, motor, opciones, versiones  # noqa: E402
+from .. import APP_ID, ETAPA, __version__, archivos, cola as C, config, motor, opciones, versiones  # noqa: E402
 from ..i18n import _  # noqa: E402
 from .paginas import PAGINAS  # noqa: E402
 from .widgets import ancho  # noqa: E402
@@ -124,7 +125,7 @@ class App(Adw.Application):
             title="Perseida", subtitle=_("Descarga vídeo y audio con yt-dlp")))
         self.boton_carpeta = Gtk.Button(css_classes=["pill"], tooltip_text=_("Carpeta donde se guardará. Pulsa para cambiarla"),
                                         child=Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=16))
-        self.boton_carpeta.connect("clicked", lambda *_a: self.elegir_carpeta())
+        self.boton_carpeta.connect("clicked", lambda *_a: self.elegir_carpeta_lista() if self.carpeta_lista() else self.elegir_carpeta())
         barra.pack_start(self.boton_carpeta)
         menu = Gio.Menu()
         menu.append(_("Acerca de Perseida"), "app.about")
@@ -248,7 +249,8 @@ class App(Adw.Application):
 
     # ----- analizar -----
     # Ajustes que solo valen para el enlace actual.
-    DEL_ENLACE = ("elementos_lista", "clave_video", "cortes", "cortes_capitulos", "cortes_tramos")
+    DEL_ENLACE = ("elementos_lista", "nombre_lista", "carpeta_elegida", "clave_video", "cortes", "cortes_capitulos", "cortes_tramos",
+                  *("meta_" + c for c in opciones.METADATOS))
 
     def cambiar_enlace(self, enlace):
         if enlace != self.enlace:
@@ -269,6 +271,7 @@ class App(Adw.Application):
         self.paginas["formato"].ver_formatos([])
         self.paginas["listas"].ver_lista("", [])
         self.paginas["cortes"].ver_capitulos([])
+        self.paginas["subtitulos"].ver_idiomas({}, {})
 
     def analizar(self):
         if not self.enlace or self.analisis:
@@ -298,6 +301,7 @@ class App(Adw.Application):
             return
         self.analisis = None
         inicio = self.paginas["inicio"]
+        errores = opciones.tapar_informe(errores, [])
         # Esperando directos, yt-dlp responde también si no hay nada que bajar.
         if not info or (self.ajustes["directo_esperar"] and "entries" not in info and not info["formats"]
                         and info.get("live_status") != "is_upcoming"):
@@ -307,6 +311,8 @@ class App(Adw.Application):
         if info.get("_type") in ("playlist", "multi_video"):
             self.lista = info.get("entries") or []
             self.paginas["listas"].ver_lista(info.get("title") or _("Lista"), self.lista)
+            if not self.ajustes["nombre_lista"]:
+                self.ajustes["nombre_lista"] = archivos.carpeta_de_lista(info.get("title") or "")
             elementos = self.ajustes["elementos_lista"]
             if elementos:       # marca los que se escribieron antes de analizar
                 self.ajustes["elementos_lista"] = ""
@@ -314,6 +320,7 @@ class App(Adw.Application):
         else:
             self.paginas["formato"].ver_formatos(motor.formatos(info))
             self.paginas["cortes"].ver_capitulos(info["chapters"])
+            self.paginas["subtitulos"].ver_idiomas(info["subtitles"], info["automatic_captions"])
         inicio.ver_info(info)
         self._mostrar_eleccion()
         self._pedir_miniatura(info)
@@ -354,7 +361,9 @@ class App(Adw.Application):
             partes = [_("Audio original") if aj["audio"] == "best" else _("Audio {tipo}").format(tipo=aj["audio"].upper()), exacto]
         else:
             limite = _("hasta {n}p").format(n=aj["resolucion"]) if aj["resolucion"] else _("la mejor calidad")
-            partes = [_("Vídeo {tipo}").format(tipo=aj["contenedor"].upper()), exacto or limite]
+            partes = [_("Vídeo {tipo}").format(tipo=opciones.contenedor(aj).upper()), exacto or limite]
+        if aj["que_se_guarda"] == "aparte":
+            partes = [_("Sin el vídeo, solo lo de al lado")]
         try:
             n = len(opciones.tramos(aj, self.info))
         except opciones.Fallo:
@@ -384,7 +393,7 @@ class App(Adw.Application):
         if not self.info:
             return
         try:
-            argumentos = opciones.argumentos(self.ajustes, self.carpeta(), self._registro(), self.formato, self.info)
+            argumentos = opciones.argumentos(self.ajustes, self.destino(), self._registro(), self.formato, self.info)
             credenciales = opciones.credenciales(self.ajustes, self.enlace)
             permiso = opciones.comprobar(argumentos, credenciales, self.info)
             tramos = opciones.tramos(self.ajustes, self.info)
@@ -397,6 +406,26 @@ class App(Adw.Application):
             self._pedir_permiso(d)
         else:
             self._anadir(d)
+
+    def descargar_varios(self, enlaces):
+        """Van a la cola sin analizar, con los ajustes de ahora menos los que son solo del enlace actual."""
+        aj = {k: self.ajustes[k] for k in config.INICIALES}
+        aj.update({k: config.INICIALES[k] for k in self.DEL_ENLACE})
+        try:
+            nuevas = []
+            for enlace in enlaces:
+                argumentos = opciones.argumentos(aj, self.carpeta(), self._registro())
+                credenciales = opciones.credenciales(aj, enlace)
+                opciones.comprobar(argumentos, credenciales, None)
+                nuevas.append(C.Descarga(enlace, enlace, argumentos, "", credenciales,
+                                         separa_listas=opciones.con_carpeta_de_lista(aj)))
+        except opciones.Fallo as e:
+            self.avisar(str(e))
+            return
+        for d in nuevas:
+            self.cola.anadir(d)
+        if nuevas:
+            self.mostrar("descargas")
 
     def _anadir(self, d):
         self.cola.anadir(d)
@@ -447,8 +476,8 @@ class App(Adw.Application):
         def hacer():
             try:
                 r = trabajo(), None
-            except versiones.Fallo as e:
-                r = None, str(e)
+            except (versiones.Fallo, OSError, subprocess.SubprocessError) as e:
+                r = None, str(e) or _("yt-dlp no ha respondido")
             en_la_ventana(al_acabar, *r)
         threading.Thread(target=hacer, daemon=True).start()
 
@@ -604,6 +633,29 @@ class App(Adw.Application):
         clave, del_sistema = self.CARPETAS[tipo or self.ajustes["tipo"]]
         return Path(self.ajustes[clave] or GLib.get_user_special_dir(del_sistema) or Path.home())
 
+    def carpeta_lista(self):
+        """La de la lista analizada, o None si no es una lista o no va aparte."""
+        if not self.lista or not opciones.con_carpeta_de_lista(self.ajustes):
+            return None
+        if self.ajustes["carpeta_elegida"]:
+            return Path(self.ajustes["carpeta_elegida"])
+        # Si se vacía el nombre, vuelve a valer el de la lista.
+        return self.carpeta() / (archivos.nombre_carpeta(self.ajustes["nombre_lista"])
+                                 or archivos.carpeta_de_lista(self.info.get("title") or ""))
+
+    def destino(self):
+        """Donde se guardará lo que se está preparando."""
+        return self.carpeta_lista() or self.carpeta()
+
+    def elegir_carpeta_lista(self):
+        Gtk.FileDialog(title=_("Carpeta de la lista"), initial_folder=Gio.File.new_for_path(str(self.carpeta()))).select_folder(
+            self.win, None, self._carpeta_lista_elegida)
+
+    def _carpeta_lista_elegida(self, dialogo, resultado):
+        ruta = self._ruta_elegida(dialogo, resultado)
+        if ruta:
+            self.ajustes["carpeta_elegida"] = ruta
+
     def elegir_carpeta(self, tipo=None):
         tipo = tipo or self.ajustes["tipo"]
         dialogo = Gtk.FileDialog(title=_("Carpeta de los audios") if tipo == "audio" else _("Carpeta de los vídeos"))
@@ -611,31 +663,70 @@ class App(Adw.Application):
             dialogo.set_initial_folder(Gio.File.new_for_path(str(self.carpeta(tipo))))
         dialogo.select_folder(self.win, None, self._carpeta_elegida, tipo)
 
-    def elegir_cookies(self):
-        Gtk.FileDialog(title=_("Archivo de cookies")).open(self.win, None, self._cookies_elegidas)
+    def elegir_archivo(self, clave, titulo):
+        Gtk.FileDialog(title=titulo).open(self.win, None, self._archivo_elegido, clave)
 
-    def _cookies_elegidas(self, dialogo, resultado):
+    def _archivo_elegido(self, dialogo, resultado, clave):
         try:
             ruta = dialogo.open_finish(resultado).get_path()
         except GLib.Error:      # el usuario ha cancelado
             return
         if ruta:
-            self.ajustes["cookies_archivo"] = ruta
+            self.ajustes[clave] = ruta
 
-    def _carpeta_elegida(self, dialogo, resultado, tipo):
+    def vaciar_cache(self):
+        if self.cola.en_curso or self.analisis:
+            self.avisar(_("Espera a que acabe lo que se está bajando o analizando."))
+            return
+        self._en_hilo(motor.vaciar_cache, lambda _r, error: self.avisar(error or _("Datos vaciados.")))
+
+    def ver_proveedores(self):
+        self._en_hilo(motor.proveedores, self._ver_proveedores)
+
+    def _ver_proveedores(self, lista, error):
+        if not lista:
+            self.avisar(error or _("yt-dlp no ha dado la lista."))
+            return
+        tabla = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        busca = Gtk.SearchEntry(placeholder_text=_("Buscar"))
+        aviso = Adw.AlertDialog(heading=_("Proveedores"), body=_("Pulsa el tuyo."))
+
+        def elegido(_l, fila):
+            self.ajustes["ap_proveedor"] = fila.codigo
+            aviso.close()
+        for codigo, nombre in lista:
+            fila = Adw.ActionRow(title=GLib.markup_escape_text(nombre), subtitle=GLib.markup_escape_text(codigo), activatable=True)
+            fila.codigo, fila.texto = codigo, f"{codigo} {nombre}".lower()
+            tabla.append(fila)
+        tabla.connect("row-activated", elegido)
+        tabla.set_filter_func(lambda f: busca.get_text().lower().strip() in f.texto)
+        busca.connect("search-changed", lambda *_a: tabla.invalidate_filter())
+        caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        caja.append(busca)
+        caja.append(Gtk.ScrolledWindow(child=tabla, min_content_height=300, min_content_width=360))
+        aviso.set_extra_child(caja)
+        aviso.add_response("cerrar", _("Cerrar"))
+        aviso.present(self.win)
+
+    def _ruta_elegida(self, dialogo, resultado):
         try:
             ruta = dialogo.select_folder_finish(resultado).get_path()
         except GLib.Error:      # el usuario ha cancelado
-            return
+            return None
+        if not ruta:
+            self.avisar(_("Esa carpeta no está en este equipo y no se puede usar."))
+        return ruta
+
+    def _carpeta_elegida(self, dialogo, resultado, tipo):
+        ruta = self._ruta_elegida(dialogo, resultado)
         if ruta:
             self.ajustes[self.CARPETAS[tipo][0]] = ruta
-        else:
-            self.avisar(_("Esa carpeta no está en este equipo y no se puede usar."))
 
     def actualizar_orden(self):
-        self.boton_carpeta.get_child().set_label(self.carpeta().name or "/")
+        self.boton_carpeta.get_child().set_label(self.destino().name or "/")
+        self.paginas["listas"].ver_carpeta(self.carpeta_lista())
         try:
-            orden = opciones.orden_legible(self.ajustes, self.carpeta(),
+            orden = opciones.orden_legible(self.ajustes, self.destino(),
                                            self._registro(), self.enlace, self.formato, self.info)
             fallo = ""
         except opciones.Fallo as e:

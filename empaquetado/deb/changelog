@@ -1,3 +1,15 @@
+perseida (1.0) resolute; urgency=medium
+
+  * Repaso de todas las opciones de yt-dlp. Páginas nuevas «Metadatos» y «Avanzado».
+  * Buscar por palabras y añadir varios enlaces a la vez.
+  * Hacerse pasar por un navegador, con curl_cffi incluido.
+  * Cada lista se guarda en una carpeta con su nombre.
+  * Más ajustes de formato, subtítulos, listas, nombres, cuentas y red.
+  * Unir una lista, recortar los nombres y otras opciones escritas a mano ya funcionan bien.
+  * Corregidos algunos fallos de seguridad.
+
+ -- Patrick <lordgault@users.noreply.github.com>  Thu, 31 Dec 2026 12:00:00 +0100
+
 perseida (0.4) resolute; urgency=medium
 
   * Páginas nuevas «Filtros», «Directos» y «Opciones por web», y países en «Red».

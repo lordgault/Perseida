@@ -22,6 +22,24 @@ License: Expat
 Source: https://github.com/denoland/deno
 Comment: Archivo oficial 2.9.10. Lleva dentro V8 y otras bibliotecas con sus propias licencias.
 
+Files: */perseida/piezas/python/curl_cffi/*
+Copyright: The curl_cffi authors
+License: Expat
+Source: https://github.com/lexiforest/curl_cffi
+Comment: Lleva dentro curl y BoringSSL con sus propias licencias. La suya está en piezas/python/curl_cffi-*.dist-info.
+
+Files: */perseida/piezas/python/certifi/*
+Copyright: The certifi authors
+License: MPL-2.0
+Source: https://github.com/certifi/python-certifi
+Comment: El texto de la licencia está en piezas/python/certifi-*.dist-info.
+
+Files: */perseida/piezas/python/_cffi_backend.*
+Copyright: The cffi authors
+License: MIT-0
+Source: https://github.com/python-cffi/cffi
+Comment: El texto de la licencia está en piezas/python/cffi-*.dist-info.
+
 License: GPL-3+
  El texto completo está en /usr/share/common-licenses/GPL-3.
 

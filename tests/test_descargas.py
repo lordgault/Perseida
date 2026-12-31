@@ -33,7 +33,7 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "falta ffmpeg")
-class Descargas(unittest.TestCase):
+class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
@@ -82,6 +82,8 @@ class Descargas(unittest.TestCase):
         self.esperar(lambda: fin)
         return fin[0]
 
+
+class Descargas(Base):
     def test_analizar(self):
         info, _e = self.analizar(self.url + "/a.mp4")
         self.assertEqual(info["title"], "a")
